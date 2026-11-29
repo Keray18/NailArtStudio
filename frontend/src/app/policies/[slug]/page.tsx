@@ -10,7 +10,7 @@ const POLICIES: Record<
 > = {
   shipping: {
     title: "Shipping & Delivery Policy",
-    subtitle: "Transparent timelines and courier dispatch standards across India",
+    subtitle: "Delivery charges, minimum order and dispatch",
     content: (
       <div className="space-y-4 text-xs sm:text-sm text-espresso/80 leading-relaxed">
         <p>
@@ -18,70 +18,48 @@ const POLICIES: Record<
         </p>
 
         <h3 className="font-serif text-lg font-semibold text-espresso pt-2">
-          1. Processing &amp; Dispatch SLA
+          1. Dispatch &amp; Delivery Times
         </h3>
         <p>
-          Standard in-stock sets are processed and dispatched within <strong>24 to 48 hours</strong> of order receipt (excluding Sundays and national holidays). Bespoke custom-sized sets requiring hand-detailing may require up to 72 hours for thorough UV curing and quality inspection before dispatch.
+          The studio confirms dispatch and expected delivery timing for each order once the order has been accepted. We do not promise fixed transit times for every pincode because they depend on the courier and destination.
         </p>
 
         <h3 className="font-serif text-lg font-semibold text-espresso pt-2">
-          2. Estimated Transit Timelines
-        </h3>
-        <ul className="list-disc list-inside space-y-1">
-          <li><strong>Punjab, Haryana &amp; Chandigarh:</strong> 2 to 3 business days</li>
-          <li><strong>Delhi NCR &amp; North India Metros:</strong> 2 to 4 business days</li>
-          <li><strong>Mumbai, Bengaluru, Hyderabad, Kolkata:</strong> 3 to 5 business days</li>
-          <li><strong>Tier 2 &amp; Tier 3 Cities / Northeast:</strong> 4 to 6 business days</li>
-        </ul>
-
-        <h3 className="font-serif text-lg font-semibold text-espresso pt-2">
-          3. Delivery Charges &amp; Minimum Order Policy
+          2. Delivery Charges &amp; Minimum Order Policy
         </h3>
         <p>
           The Nail Lounge requires a minimum merchandise subtotal of <strong>₹{BRAND_CONFIG.minOrderMerchandiseSubtotal}</strong> per order (excluding delivery charges).
         </p>
         <p>
-          Delivery charges are calculated transparently based on our courier partner rate of <strong>₹{BRAND_CONFIG.deliveryRatePerKg} per kg</strong> (or fraction thereof). Each parcel includes item weights plus a {BRAND_CONFIG.packagingWeightGrams}g allowance for protective bubble packaging and rigid boxes. Delivery charges are calculated at checkout and do not count toward the ₹{BRAND_CONFIG.minOrderMerchandiseSubtotal} merchandise minimum.
+          Delivery charges are based on our delivery partner&apos;s rate of <strong>₹{BRAND_CONFIG.deliveryRatePerKg} per kg</strong> of total parcel weight (products plus packaging). The exact delivery charge is shown at checkout before you place your order, and does not count toward the ₹{BRAND_CONFIG.minOrderMerchandiseSubtotal} merchandise minimum.
         </p>
       </div>
     ),
   },
   returns: {
     title: "Hygiene & Returns Policy",
-    subtitle: "Personal cosmetic hygiene standards and 48-hour transit damage replacement guarantee",
+    subtitle: "Hygiene standards and how to report damaged or missing items",
     content: (
       <div className="space-y-4 text-xs sm:text-sm text-espresso/80 leading-relaxed">
         <h3 className="font-serif text-lg font-semibold text-espresso">
           1. Personal Hygiene Notice
         </h3>
         <p>
-          Under Indian Consumer Protection regulations and international cosmetic hygiene standards, press-on nails, nail adhesives, prep wipes, and personal beauty accessories <strong>cannot be returned, exchanged, or refunded once opened or tried on</strong>. Because our nails come into direct contact with natural keratin nail plates and cuticles, we cannot resell returned goods to other customers.
+          For hygiene reasons, press-on nails, nail adhesives, prep wipes and personal beauty accessories <strong>cannot be returned or exchanged once opened or tried on</strong>, because they come into direct contact with skin and nails.
         </p>
 
         <h3 className="font-serif text-lg font-semibold text-espresso pt-2">
-          2. 48-Hour Transit Damage Guarantee
+          2. Damaged or Missing Items
         </h3>
         <p>
-          We take immense pride in our protective packaging. In the unlikely event that your parcel arrives crushed, broken, or contains missing items:
-        </p>
-        <ul className="list-disc list-inside space-y-1">
-          <li>Take an unboxing photograph or short video clearly showing the damaged tips or parcel.</li>
-          <li>Send the unboxing proof to our WhatsApp customer care ({BRAND_CONFIG.whatsappNumber}) within <strong>48 hours of delivery receipt</strong>.</li>
-          <li>Upon verification, our studio will dispatch a brand-new identical replacement set immediately at zero additional cost to you.</li>
-        </ul>
-
-        <h3 className="font-serif text-lg font-semibold text-espresso pt-2">
-          3. Sizing Fit Guarantee &amp; Assistance
-        </h3>
-        <p>
-          If you ordered custom-sized tips and find that a specific tip does not fit your natural nail width, contact our studio specialist. We offer individual replacement sizing tips rather than requiring you to repurchase an entire set.
+          If your parcel arrives damaged or with items missing, please record an unboxing photo or video and contact the studio (see the Contact page) within <strong>48 hours of delivery</strong>, quoting your order number. The studio will review your report and tell you how it will be resolved.
         </p>
       </div>
     ),
   },
   privacy: {
     title: "Privacy Policy",
-    subtitle: "Compliance with the Indian Digital Personal Data Protection (DPDP) Act, 2023",
+    subtitle: "How we collect and use your personal information",
     content: (
       <div className="space-y-4 text-xs sm:text-sm text-espresso/80 leading-relaxed">
         <p>
@@ -102,8 +80,8 @@ const POLICIES: Record<
           Your information is used strictly to:
         </p>
         <ul className="list-disc list-inside space-y-1">
-          <li>Generate shipping labels and coordinate courier delivery to your address.</li>
-          <li>Send digital invoices and WhatsApp dispatch tracking notifications.</li>
+          <li>Prepare and deliver your order to your address.</li>
+          <li>Contact you about your order, payment verification and delivery.</li>
           <li>Provide customer care and sizing support upon your request.</li>
         </ul>
 
@@ -111,7 +89,7 @@ const POLICIES: Record<
           3. Zero Sale of Personal Data
         </h3>
         <p>
-          We never sell, rent, or trade your contact details to third-party advertising brokers or data harvesting syndicates.
+          We do not sell, rent, or trade your contact details to third parties.
         </p>
       </div>
     ),
@@ -136,7 +114,7 @@ const POLICIES: Record<
           2. Pricing &amp; Typographical Errors
         </h3>
         <p>
-          Prices are listed in Indian Rupees (INR) inclusive of applicable taxes. In the event a product is listed at an incorrect price due to typographical error, {BRAND_CONFIG.name} reserves the right to cancel or refund the order prior to dispatch.
+          Prices are listed in Indian Rupees (INR). In the event a product is listed at an incorrect price due to typographical error, {BRAND_CONFIG.name} reserves the right to cancel or refund the order prior to dispatch.
         </p>
 
         <h3 className="font-serif text-lg font-semibold text-espresso pt-2">

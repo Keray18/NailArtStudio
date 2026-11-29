@@ -24,6 +24,7 @@ export interface SeedVariant {
   isAvailable: boolean;
   isPublished?: boolean;
   options: { name: string; value: string }[];
+  weightGrams?: number;
 }
 
 export interface SeedImage {

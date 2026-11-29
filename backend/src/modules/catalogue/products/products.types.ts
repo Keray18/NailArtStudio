@@ -44,6 +44,10 @@ export interface ProductDetailVariantDTO {
   title: string;
   price: number;
   compareAtPrice: number | null;
+  discountType?: "PERCENTAGE" | "FIXED_PRICE" | null;
+  discountValue?: number | null;
+  discountPercentage?: number | null;
+  hasDiscount?: boolean;
   isAvailable: boolean;
   inStock: boolean;
   isLowStock: boolean;

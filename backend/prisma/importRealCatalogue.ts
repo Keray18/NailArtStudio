@@ -118,6 +118,12 @@ export async function runCatalogueImport() {
         if (typeof v.price !== "number" || v.price <= 0) {
           errors.push(`${prefix} Variant '${v.sku}' price must be > 0`);
         }
+        if (typeof v.weightGrams !== "number" || !Number.isInteger(v.weightGrams) || v.weightGrams <= 0) {
+          errors.push(`${prefix} Variant '${v.sku}' weightGrams must be a measured positive integer (grams)`);
+        }
+        if (/^FIX-/i.test(v.sku) || /^FIX-/i.test(p.sku)) {
+          errors.push(`${prefix} SKU '${v.sku}' uses the reserved development fixture prefix FIX-`);
+        }
         if (typeof v.initialStock !== "number" || v.initialStock < 0) {
           errors.push(`${prefix} Variant '${v.sku}' initialStock must be non-negative`);
         }
@@ -193,7 +199,7 @@ export async function runCatalogueImport() {
           categoryId,
           basePrice: p.basePrice,
           compareAtPrice: p.compareAtPrice,
-          weightGrams: p.weightGrams || 40,
+          weightGrams: p.weightGrams ?? null,
           isActive: true,
           isPublished: true,
         },
@@ -206,7 +212,7 @@ export async function runCatalogueImport() {
           categoryId,
           basePrice: p.basePrice,
           compareAtPrice: p.compareAtPrice,
-          weightGrams: p.weightGrams || 40,
+          weightGrams: p.weightGrams ?? null,
           isActive: true,
           isPublished: true,
         },
@@ -222,7 +228,7 @@ export async function runCatalogueImport() {
             title: v.title,
             price: v.price,
             compareAtPrice: v.compareAtPrice,
-            weightGrams: v.weightGrams || p.weightGrams || 40,
+            weightGrams: v.weightGrams!,
             isAvailable: v.initialStock > 0,
             isPublished: true,
             sortOrder: vi,
@@ -233,7 +239,7 @@ export async function runCatalogueImport() {
             title: v.title,
             price: v.price,
             compareAtPrice: v.compareAtPrice,
-            weightGrams: v.weightGrams || p.weightGrams || 40,
+            weightGrams: v.weightGrams!,
             isAvailable: v.initialStock > 0,
             isPublished: true,
             sortOrder: vi,

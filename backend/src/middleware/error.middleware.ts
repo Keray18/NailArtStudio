@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { AppError } from "../utils/appError";
 import { sendError } from "../utils/apiResponse";
 import { logger } from "../utils/logger";
+import { redactUrl } from "../utils/redact";
 
 export function errorMiddleware(
   err: unknown,
@@ -19,7 +20,7 @@ export function errorMiddleware(
       code: err.code,
       statusCode: err.statusCode,
       details: err.details,
-      path: req.originalUrl,
+      path: redactUrl(req.originalUrl),
       method: req.method,
     }, reqId);
 
@@ -34,14 +35,14 @@ export function errorMiddleware(
       message: e.message,
     }));
 
-    logger.warn("Validation error encountered", { details, path: req.originalUrl }, reqId);
+    logger.warn("Validation error encountered", { details, path: redactUrl(req.originalUrl) }, reqId);
     sendError(res, 400, "VALIDATION_FAILED", "Input validation failed.", details);
     return;
   }
 
   // 3. Express body-parser SyntaxError (e.g. malformed JSON)
   if (err instanceof SyntaxError && "status" in err && err.status === 400 && "body" in err) {
-    logger.warn("Malformed JSON payload received", { path: req.originalUrl }, reqId);
+    logger.warn("Malformed JSON payload received", { path: redactUrl(req.originalUrl) }, reqId);
     sendError(res, 400, "MALFORMED_JSON", "Invalid JSON syntax in request body.");
     return;
   }
@@ -51,12 +52,12 @@ export function errorMiddleware(
   if (isPrismaError) {
     const code = (err as { code: string }).code;
     if (code === "P2002") {
-      logger.warn("Database unique constraint violation", { code, path: req.originalUrl }, reqId);
+      logger.warn("Database unique constraint violation", { code, path: redactUrl(req.originalUrl) }, reqId);
       sendError(res, 409, "UNIQUE_CONSTRAINT_VIOLATION", "A record with this unique identifier already exists.");
       return;
     }
     if (code === "P2025") {
-      logger.warn("Database record not found", { code, path: req.originalUrl }, reqId);
+      logger.warn("Database record not found", { code, path: redactUrl(req.originalUrl) }, reqId);
       sendError(res, 404, "RECORD_NOT_FOUND", "The requested database record was not found.");
       return;
     }
@@ -66,7 +67,7 @@ export function errorMiddleware(
   const errorObj = err instanceof Error ? err : new Error(String(err));
   logger.error(`Unhandled internal error: ${errorObj.message}`, {
     stack: errorObj.stack,
-    path: req.originalUrl,
+    path: redactUrl(req.originalUrl),
     method: req.method,
   }, reqId);
 

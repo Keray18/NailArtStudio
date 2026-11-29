@@ -8,6 +8,10 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 const prisma = new PrismaClient();
 
+// Development fixtures are fictional; this weight is an UNMEASURED placeholder used only so delivery
+// quotes can be exercised in private testing. Real variants must carry measured weights (see catalogue import).
+const DEV_FIXTURE_VARIANT_WEIGHT_GRAMS = 40;
+
 interface SeedStats {
   categoriesInserted: number;
   categoriesUpdated: number;
@@ -312,6 +316,7 @@ export async function runCatalogueSeed(): Promise<SeedStats> {
             compareAtPrice: v.compareAtPrice ?? null,
             isAvailable: v.isAvailable,
             isPublished: v.isPublished ?? true,
+            weightGrams: v.weightGrams ?? DEV_FIXTURE_VARIANT_WEIGHT_GRAMS,
             sortOrder: vIndex,
           },
           create: {
@@ -322,6 +327,7 @@ export async function runCatalogueSeed(): Promise<SeedStats> {
             compareAtPrice: v.compareAtPrice ?? null,
             isAvailable: v.isAvailable,
             isPublished: v.isPublished ?? true,
+            weightGrams: v.weightGrams ?? DEV_FIXTURE_VARIANT_WEIGHT_GRAMS,
             sortOrder: vIndex,
           },
         });

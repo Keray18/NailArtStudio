@@ -5,6 +5,7 @@ import { NotFoundError } from "../../../utils/appError";
 import { inventoryService } from "../../inventory/inventory.service";
 import { mediaService } from "../../media/media.service";
 import { PaginationMeta } from "../../../utils/apiResponse";
+import { calculateVariantPricing } from "../../../utils/pricing";
 
 export class ProductsService {
   constructor(private repo: ProductsRepository = productsRepository) {}
@@ -177,12 +178,18 @@ export class ProductsService {
         value: ov.optionValue.value,
       }));
 
+      const pricing = calculateVariantPricing(v.price, v.discountType, v.discountValue, v.compareAtPrice);
+
       return {
         id: v.id,
         sku: v.sku,
         title: v.title,
-        price: Number(v.price),
-        compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
+        price: pricing.effectivePrice,
+        compareAtPrice: pricing.compareAtPrice ?? null,
+        discountType: pricing.discountType,
+        discountValue: pricing.discountValue,
+        discountPercentage: pricing.discountPercentage,
+        hasDiscount: pricing.hasDiscount,
         isAvailable: v.isAvailable,
         inStock: stockStatus.inStock,
         isLowStock: stockStatus.isLowStock,

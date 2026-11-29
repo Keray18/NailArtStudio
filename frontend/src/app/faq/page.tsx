@@ -49,10 +49,10 @@ export default function FAQPage() {
     },
     {
       id: "shipping",
-      title: "How many days does delivery take across India?",
+      title: "How are delivery charges and delivery times worked out?",
       content: (
         <p>
-          All orders are prepared and dispatched from our Abohar, Punjab studio within 24 to 48 hours. Orders to Punjab, Chandigarh, and Delhi NCR typically arrive in 2–3 business days. Delivery to Mumbai, Bengaluru, and other metro/Tier 2 cities takes 3–5 business days via express courier.
+          Orders are dispatched from our studio in Abohar, Punjab. Delivery charges are ₹{BRAND_CONFIG.deliveryRatePerKg} per kg of total parcel weight and are shown at checkout before you order. The studio confirms dispatch and expected delivery timing once your order is accepted.
         </p>
       ),
     },
@@ -96,20 +96,22 @@ export default function FAQPage() {
             Still Have Questions?
           </h3>
           <p className="text-xs text-espresso/70 mt-1">
-            Our Abohar studio specialist is available on WhatsApp to assist with sizing and style matching.
+            Contact the studio for help with sizing and style matching.
           </p>
         </div>
 
-        <a
-          href={BRAND_CONFIG.socialHandles.whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Button variant="primary" size="md" className="gap-2">
-            <MessageCircle className="w-4 h-4" />
-            <span>Chat on WhatsApp</span>
-          </Button>
-        </a>
+        {BRAND_CONFIG.whatsappUrl ? (
+          <a href={BRAND_CONFIG.whatsappUrl} target="_blank" rel="noopener noreferrer">
+            <Button variant="primary" size="md" className="gap-2">
+              <MessageCircle className="w-4 h-4" />
+              <span>Chat on WhatsApp</span>
+            </Button>
+          </a>
+        ) : (
+          <Link href="/contact">
+            <Button variant="primary" size="md">Contact the studio</Button>
+          </Link>
+        )}
       </div>
     </div>
   );

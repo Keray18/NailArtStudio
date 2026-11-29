@@ -1,269 +1,295 @@
-# THE NAIL LOUNGE — FINAL IMPLEMENTATION REPORT
-## One-Day Small-Business E-Commerce Completion Sprint
+# The Nail Lounge — Final Implementation & Admin Dashboard Completion Report
 
-**Business:** The Nail Lounge  
+**Date:** 28 November 2026  
+**Project:** The Nail Lounge  
 **Location:** Abohar, Punjab, India  
-**System Architecture:** Next.js 15 (App Router) + Node.js / Express + PostgreSQL 18 (Prisma ORM)  
-**Report Date:** November 16, 2026  
-**Document Status:** Complete & Verified  
+**Release Classification:** `READY FOR PRIVATE DEMONSTRATION & FINAL LAUNCH CHECKLIST`
 
 ---
 
-## 1. Executive Summary & Final Launch Classification
+## 1. Executive Summary & Verification State
 
-### Final Status: `READY FOR PRIVATE DEMONSTRATION ONLY`
+This sprint successfully delivers the final development sprint for **The Nail Lounge**, completing the dedicated full-stack Admin Dashboard, single-admin authentication, operational inventory control, pricing/discount campaign management, merchant payment QR upload with server-side QR decode validation, complete Cash on Delivery (COD) elimination, authoritative delivery charge calculations, and customer checkout remediation.
 
-The 1-Day Small-Business Completion Sprint for The Nail Lounge has successfully resolved the core operational and technical blockers identified in `FINAL_PROJECT_AUDIT.md`. The storefront now features real PostgreSQL database order persistence, atomic stock reservation, an unguessable token-guarded guest order lifecycle, an automated delivery charge engine (₹60/kg based on parcel weight), strict merchandise subtotal threshold enforcement (₹999 minimum), truthful manual UPI/COD payment workflows, and a password-protected studio owner fulfillment portal.
+### Verification Matrix Summary
 
-However, in accordance with the strict project mandate (**"Do not enable unverified payment collection; do not publish fictional products as genuine inventory; do not invent merchant data"**), the site **CANNOT** be classified as `READY FOR LIVE ORDERS` until the merchant resolves the 5 outstanding business inputs documented in `docs/FINAL_MERCHANT_INPUTS.md`:
-1. Real merchant UPI VPA / QR code.
-2. Official decision on COD availability for Abohar and Punjab.
-3. Real product catalogue and physical inventory count.
-4. Confirmed courier partner API credentials or pickup schedule.
-5. Secure owner secret key for production operations.
-
-The system is fully operational, verified by comprehensive integration tests and a green Next.js production build, and is ready for live orders the moment real merchant data is supplied.
-
----
-
-## 2. Business Rules & Policy Compliance
-
-| Business Rule | Policy Mandate | Implementation Status | Technical Mechanism |
-|---|---|---|---|
-| **Minimum Order Subtotal** | Minimum merchandise subtotal of ₹999.00 (excluding delivery charges). | **Enforced (Backend & Frontend)** | Backend `orders.service.ts` rejects any order with subtotal < ₹999 with 400 `MINIMUM_ORDER_NOT_MET`. Frontend `useCart`, `MinimumOrderMeter`, `CartDrawer`, `cart/page.tsx`, and `checkout/page.tsx` disable checkout and prompt the user. |
-| **Delivery Charges** | Strictly referred to as "Delivery charges" (never "shipping charges"). Calculated based on courier partner rate of ₹60/kg parcel weight. | **Enforced (Backend & Frontend)** | Backend `POST /api/v1/delivery/quote` sums item variant weights + 100g box allowance and calculates charges at ₹60/1000g ceil increment. Frontend copy updated across all pages and policy documents. |
-| **Guest Checkout Only** | No customer accounts or passwords; simple 3-step checkout. | **Enforced** | Customer records created as lightweight guest profiles keyed to phone/email. Order retrieval is guarded by cryptographically random 128-bit unguessable tokens (`orderAccessToken`). |
-| **Payment Truthfulness** | Never mark an order as PAID without merchant confirmation. | **Enforced** | Manual UPI claims are recorded with customer UTR as `verificationStatus = UTR_SUBMITTED` and `paymentStatus = PENDING_VERIFICATION`. COD orders require phone confirmation prior to dispatch. |
-| **Stock Integrity** | Prevent overselling; reserve stock upon order placement. | **Enforced** | Transactional atomic increment of `reservedQuantity` in `product_inventory` during order creation; decremented upon owner marking `PAID`; released upon order cancellation. |
+| Gate | Target | Result | Evidence |
+| :--- | :--- | :--- | :--- |
+| **Backend TypeScript Check** | `tsc --noEmit` | **PASS (Exit 0)** | Zero type errors in strict mode |
+| **Backend Test Suite** | 14 test suites | **PASS (166 / 166 tests)** | Vitest 3.2.7 against PostgreSQL test DB |
+| **Frontend TypeScript Check** | `tsc --noEmit` | **PASS (Exit 0)** | Zero type errors across all routes & components |
+| **Frontend Test Suite** | 4 test suites | **PASS (27 / 27 tests)** | Contract, integrity & attempt unit tests |
+| **Frontend Production Build** | `next build` | **PASS (Exit 0)** | 22 static and dynamic routes compiled |
+| **Backend Production Build** | `tsc` | **PASS (Exit 0)** | Clean JavaScript emission in `backend/dist` |
+| **Database Migrations** | Prisma Migrate | **DEPLOYED (Exit 0)** | Up to date (`20261128120000_admin_and_store_settings`) |
 
 ---
 
-## 3. Delivery Quotation Engine & Weight Architecture
+## 2. Architecture & Technology Stack
 
-### 3.1 Rate & Weight Specification
-- **Base Rate:** ₹60 per kilogram (or fraction thereof).
-- **Packaging Allowance:** 100 grams added automatically to every parcel for protective rigid boxing, bubble wrapping, and outer polybagging.
-- **Variant Weight:** Configured per `ProductVariant` (default 40g for press-on sets; 110g for application bundles; customizable per SKU).
-- **Billing Method:** `CEIL_KG` (configurable to `PROPORTIONAL` via `DELIVERY_BILLING_METHOD`).
+The Nail Lounge operates on a decoupled **Modular Monolith** architecture:
 
-$$\text{Billable Slabs} = \left\lceil \frac{\sum (\text{weightGrams} \times \text{quantity}) + 100}{1000} \right\rceil$$
-$$\text{Delivery Charge} = \text{Billable Slabs} \times 60$$
-
-### 3.2 Serviceability & Pincode Validation
-- Endpoint: `POST /api/v1/delivery/quote`
-- Validates 6-digit Indian postal code (`^\d{6}$`).
-- Returns billable weights, calculated delivery charges, estimated transit days (2–3 business days for Punjab/North Metros; 3–5 days across India), and studio packaging notices.
+- **Storefront & Admin Web App:** Next.js 15.5 (App Router), React 19, TypeScript, Tailwind CSS, Lucide React.
+  - Storefront routes (`/`, `/shop`, `/products/*`, `/cart`, `/checkout`, `/order-confirmation/*`).
+  - Backoffice routes (`/admin/*`) running under an isolated backoffice shell where customer Header, Cart Drawer, and Footer are completely excluded.
+- **Backend REST Gateway:** Node.js, Express.js 4.21, TypeScript, Prisma ORM 6.3, Zod 3.24, Helmet, Cookie-Parser, Multer, bcryptjs, jsQR.
+- **Database Engine:** PostgreSQL 18 with relational integrity constraints (`CHECK` constraints, unique keys, foreign key cascading).
+- **Security Protocols:** Single-admin account model, password hashing via bcrypt (10 rounds), opaque session tokens stored in HttpOnly cookies (`tnl_admin_session`), double-submit CSRF cookie (`tnl_admin_csrf`) with mandatory `x-admin-csrf` header on mutating requests, strict origin allowlisting, rate limiting (5 failed logins per 15 min window).
 
 ---
 
-## 4. Order Persistence & Data Models
+## 3. Database Schema & Additive Migrations
 
-### 4.1 Prisma Schema Migration
-Applied additive migration `20261116000000_add_variant_weight_and_delivery`:
-- `Product`: Added `weightGrams Int? @default(40)`.
-- `ProductVariant`: Added `weightGrams Int? @default(40)`.
-- `OrderItem`: Added `weightGrams Int @default(40)`.
-- `Order`: Added `deliveryCharge Decimal`, `totalWeightGrams Int`, `packagingWeightGrams Int`, `idempotencyKey String? @unique`, `paymentReference String?`, `paymentNotes String?`, `verificationStatus String`, `expiresAt DateTime?`.
-- `PaymentMethod`: Added enum `UPI_MANUAL`.
-- `PaymentStatus`: Added enum `PENDING_VERIFICATION`.
+Migration `20261128120000_admin_and_store_settings` was created and applied additively to PostgreSQL:
 
-### 4.2 Idempotency & Concurrency
-- `idempotencyKey` prevents duplicate charges and multiple order placements from network retries or double clicks.
-- Prisma transactions with row-level checks guarantee available-to-sell (`ATS = quantity - reservedQuantity`) integrity under concurrent checkouts.
+1. **`admin_accounts`**: Single-admin account table storing `id`, `username`, `passwordHash`, `isActive`, `lastLoginAt`, `createdAt`, `updatedAt`.
+2. **`admin_sessions`**: Opaque session token hash table storing `tokenHash`, `adminId`, `expiresAt`, `createdAt`.
+3. **`store_settings`**: Singleton store configuration row (`id = 'default'`) storing:
+   - `merchantUpiVpa`, `merchantUpiName`, `paymentQrImageUrl`, `paymentQrPayload`, `paymentQrVersion`, `paymentQrUpdatedAt`.
+   - `supportEmail`, `supportPhone`, `supportWhatsapp`.
+   - `orderMode` (`'LIVE'` | `'TEST'` | `'DISABLED'`).
+   - `minOrderMerchandiseSubtotal` (default ₹999.00).
+   - `deliveryRatePerKg` (default ₹60.00).
+   - `deliveryBillingMethod` (default `'CEIL_KG'`).
+   - `packagingWeightGrams` (default 100g).
+   - `deliveryRulesApproved` (boolean).
+   - `reservationMinutes` (default 120 min).
+4. **`payment_qr_audit_logs`**: Historical audit trail storing `adminId`, `previousPayload`, `newPayload`, `previousImageUrl`, `newImageUrl`, `version`, `createdAt`.
+5. **`inventory_adjustments`**: Stock modification log storing `variantId`, `adminId`, `previousQuantity`, `newQuantity`, `reason`, `createdAt`.
+6. **`product_variants` Enhancements**:
+   - `discountType`: `'PERCENTAGE'` | `'FIXED_PRICE'` | `NULL`.
+   - `discountValue`: Decimal discount amount or percentage.
+   - `isArchived`: Boolean flag for safe soft-deletion preserving historical orders.
+7. **`products` Enhancements**:
+   - `isArchived`: Boolean flag for safe soft-deletion preserving historical orders.
+8. **`orders` Enhancements**:
+   - `paymentQrVersion`: Version of payment QR active when order was placed.
+   - `paymentQrPayloadSnapshot`: Raw UPI payload snapshot (`upi://pay?...`).
+   - `paymentQrUrlSnapshot`: URL of payment QR image presented to the customer.
 
 ---
 
-## 5. Payment Handling & Verification Pipeline
+## 4. Single-Admin Authentication & Security System
 
-```mermaid
-flowchart TD
-    A["Customer places order on Storefront"] --> B{"Payment Method?"}
-    B -- "Manual UPI" --> C["Order created: PENDING_VERIFICATION"]
-    C --> D["Customer shown Studio VPA & Dynamic QR"]
-    D --> E["Customer submits 12-digit Bank UTR"]
-    E --> F["verificationStatus = UTR_SUBMITTED<br/>paymentStatus remains PENDING_VERIFICATION"]
-    F --> G["Studio Owner checks bank statement in /owner/orders"]
-    G -- "Funds Received" --> H["Owner marks PAID<br/>Stock decremented from inventory"]
-    G -- "Fraud / Non-Payment" --> I["Owner cancels order<br/>Reserved stock released back to ATS"]
-    
-    B -- "COD" --> J["Order created: PENDING"]
-    J --> K["Studio Owner calls customer phone to confirm address"]
-    K -- "Confirmed" --> L["Dispatched via Courier Partner"]
-    K -- "Unreachable / Bogus" --> I
+### 4.1 Single-Operator Policy
+- The business is operated by a single merchant. The database and provisioning scripts reject multi-admin or role-based complexity.
+- CLI script `npm run admin:provision` (in `backend/`) provisions or resets the single admin account. When re-run, it safely updates the existing admin password and automatically revokes all existing active sessions.
+
+### 4.2 Credential Protection & Session Lifecycle
+- Passwords hashed using `bcryptjs` with salt rounds = 10.
+- Sessions use cryptographically secure 256-bit random tokens (`crypto.randomBytes(32)`).
+- The raw session token is sent to the browser in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie named `tnl_admin_session`.
+- The database stores only the SHA-256 hash of the session token (`tokenHash`).
+- Expired or revoked sessions return `401 UNAUTHORIZED`.
+
+### 4.3 Double-Submit CSRF Defense
+- A separate non-HttpOnly cookie `tnl_admin_csrf` is issued on login containing a random CSRF token.
+- Mutating administrative HTTP methods (`POST`, `PATCH`, `PUT`, `DELETE`) require the `x-admin-csrf` header matching the cookie value.
+- Mismatched or missing CSRF tokens result in immediate `403 CSRF_ERROR`.
+
+### 4.4 Brute Force Defense
+- Login endpoint `/api/v1/admin/auth/login` is protected by an in-memory lockout tracker: 5 consecutive failed login attempts within 15 minutes trigger a 15-minute IP lockout.
+
+---
+
+## 5. Dedicated Frontend Admin Dashboard (`/admin/*`)
+
+### 5.1 Isolated Layout Architecture
+- Standard customer `Header`, `CartDrawer`, and `Footer` are completely bypassed for all routes starting with `/admin` via the `StorefrontShell` wrapper in `frontend/src/components/layout/StorefrontShell.tsx`.
+- The dedicated layout (`frontend/src/app/admin/layout.tsx`) provides:
+  - Sticky/collapsible luxury dark-slate sidebar with amber accents.
+  - Active admin indicator (`@admin` with verified shield badge).
+  - One-click navigation: Overview, Orders, Products, Inventory, Discounts & Pricing, Store Settings & QR.
+  - Mobile hamburger navigation drawer.
+  - Quick link to preview live storefront (`/`).
+  - Session revocation / Sign Out button.
+
+### 5.2 Admin Modules Delivered
+
+#### 1. Operations Overview (`/admin`)
+- Metric summary cards:
+  - **Awaiting Verification**: Count of pending orders where the customer has submitted a UTR claim.
+  - **Awaiting Dispatch**: Count of confirmed/processing orders ready for courier fulfillment.
+  - **Active Catalogue**: Count of active published products.
+  - **Verified Revenue**: Total INR revenue confirmed via bank deposits.
+- Stock Attention Banner: Immediate alerts for out-of-stock and low-stock items.
+- Recent Orders Queue: Direct links to view order details and verify UTR claims.
+- Stock Attention Queue: Variants with lowest Available-To-Sell (ATS) stock.
+
+#### 2. Order Management (`/admin/orders` & `/admin/orders/[id]`)
+- Filter tabs: All Orders, Verification Required, Awaiting Dispatch, Dispatched, Delivered, Cancelled.
+- Instant search by order number, customer name, phone number, or UTR payment reference.
+- Detailed order inspector:
+  - Customer contact details (Name, Phone, Email) with one-click call/mail triggers.
+  - Delivery address snapshot (House, Street, Landmark, City, State, Postal Code).
+  - Ordered line items with title, variant, SKU, individual weights, unit prices, and quantities.
+  - Financial breakdown: Merchandise subtotal, delivery charges, total order amount.
+  - Payment details card showing customer-submitted UTR reference with copy button.
+  - One-click action modals:
+    - **Confirm UPI Payment**: Verifies bank deposit, changes payment status to `PAID`, order status to `CONFIRMED`, and permanently deducts physical inventory.
+    - **Mark Dispatched**: Prompts for Courier Partner Name (e.g. DTDC, Delhivery, Blue Dart) and AWB Tracking Number, transitioning status to `SHIPPED`.
+    - **Mark Delivered**: Transitions order to `DELIVERED`.
+    - **Cancel Order**: Prompts for mandatory cancellation reason, immediately releases reserved stock back to ATS, and transitions status to `CANCELLED`.
+
+#### 3. Product Catalogue Management (`/admin/products`, `new`, `[id]/edit`)
+- Full searchable list of products with primary thumbnails, SKU, category, base price, variant count, ATS stock, and active sale badges.
+- One-click Publish/Draft toggle with instant status reflection.
+- Safe Archive action: Soft-deletes product (`isArchived: true`), hiding it from customer browsing and search while preserving all historical order references.
+- Product Creation & Edit Forms:
+  - Title, URL slug auto-derivation, category selector, short tagline, description.
+  - Media Upload: Direct file upload (PNG, JPEG, WEBP) to `/api/v1/admin/media/upload` with magic-byte verification, or external URL input.
+  - Variant Configuration: Multi-variant manager specifying variant title, SKU, base price, compare-at price, package weight in grams (required for courier billing), initial stock, and optional discounts.
+  - Safety default: Newly created products default to unpublished (`isPublished = false`).
+
+#### 4. Inventory Management (`/admin/inventory`)
+- Real-time stock visibility: **Physical Stock**, **Reserved Stock** (held by active pending orders), and **Available To Sell (ATS)** (`quantity - reservedQuantity`).
+- Color-coded badges for In Stock (emerald), Low Stock (amber), and Out of Stock (red).
+- Stock Adjustment Modal:
+  - Input new physical on-hand stock.
+  - Mandatory adjustment reason input.
+  - Strict validation: Blocks reduction below active reservations (`reservedStock`) to prevent order fulfillment shortfalls.
+  - Live preview of projected ATS.
+- Audit History Drawer: Inspects all historical adjustments for any variant with timestamp, previous quantity, new quantity, and recorded reason.
+
+#### 5. Pricing & Discounts Campaign Editor (`/admin/discounts`)
+- Complete catalogue pricing matrix showing regular catalog price, discount mode, and customer effective price.
+- Edit Pricing Modal:
+  - Mode 1: **No Discount** (effective price equals regular price).
+  - Mode 2: **Percentage Discount** (e.g. 10%, 15%, 20% off). Input percentage with live preview.
+  - Mode 3: **Fixed Sale Price** (e.g. ₹999 instead of ₹1299). Input sale price.
+  - Live customer pricing preview box: Displays customer price, strikethrough regular price, and storefront discount badge percentage.
+  - Authoritative calculation: Customer pays the discounted price; checkout minimum order (₹999) and delivery charges calculate strictly on discounted effective prices.
+
+#### 6. Store Settings & Merchant Payment QR Management (`/admin/settings`)
+- **Store Operations**:
+  - Store Ordering Mode toggle: `LIVE` (real checkout open), `TEST` (test simulation only), `DISABLED` (checkout closed).
+  - Minimum Merchandise Order: Configured to ₹999.00.
+  - Delivery Charge Rate: Configured to ₹60.00 / kg (ceiling billed).
+  - Studio Support Contact: Support Email, Support Phone, Studio WhatsApp.
+- **Merchant Payment QR Management**:
+  - Displays current active QR image, decoded UPI VPA, Payee Name, version number, and last updated timestamp.
+  - Upload New QR Code Form:
+    - Accepts PNG or JPEG image file.
+    - Mandatory Admin Password Re-authentication.
+    - Server-side decoding using `jsqr`, `pngjs`, and `jpeg-js`: Validates `upi://pay` URI schema, extracts VPA and payee name, and rejects fixed-amount QR codes.
+    - Immutable Order Snapshot Guarantee: Existing orders retain their historical QR version and payload snapshot; only new orders receive the updated QR.
+
+---
+
+## 6. Customer Checkout & Storefront Remediation
+
+### 6.1 Complete Elimination of Cash on Delivery (COD)
+- Cash on Delivery (`COD`) has been removed from customer payment choices in `frontend/src/app/checkout/page.tsx`.
+- The customer checkout page only accepts `UPI_MANUAL` (Manual UPI QR Payment).
+- Server configuration endpoint `/api/v1/store/config` explicitly advertises `paymentMethods: { UPI_MANUAL: true, COD: false }`.
+
+### 6.2 Authoritative Delivery Charges & Retry Behavior
+- Terminology is strictly **"Delivery charges"** across cart, checkout, summary, and confirmation pages. "Shipping fee" or "free shipping" claims are completely eliminated.
+- Delivery charges are calculated authoritatively by the backend delivery quotation engine based on total parcel weight (items + 100g packaging allowance) at ₹60/kg ceiling rounded.
+- If a delivery quote fails (e.g. network glitch or invalid pincode), the checkout interface displays an explicit error message, provides a **"Retry calculating delivery charges"** button, and disables order submission. There is zero silent fallback to a hardcoded charge.
+
+### 6.3 Enforced ₹999 Minimum Order Threshold
+- Minimum merchandise subtotal of ₹999 is authoritatively enforced on effective prices (after variant discounts).
+- Delivery charges do not count toward the ₹999 minimum.
+- If the cart subtotal is under ₹999, checkout displays a blocking screen showing the exact remaining amount required and redirects to the shop.
+
+### 6.4 Stable Idempotency Keys
+- Every checkout submission uses an idempotency key bound to a SHA-256 fingerprint of the customer, address, payment method, and items.
+- Retries reuse the same idempotency key, preventing duplicate order creation and duplicate inventory reservations.
+
+### 6.5 Enhanced Order Confirmation Screen
+- Located at `/order-confirmation/[orderNumber]?token=[orderAccessToken]`.
+- Displays dynamic UPI QR code rendered from the canonical UPI deep link `upi://pay?pa=...&pn=...&am=...&cu=INR&tn=Order...`.
+- Displays exact amount, merchant VPA, copy buttons, and deep link button ("Open in a UPI app").
+- Customer UTR submission input: Records the 12-digit transaction reference as an unverified claim (`verificationStatus = UTR_SUBMITTED`).
+- Token-protected status: Status updates in real-time when the studio confirms payment or dispatches the parcel.
+
+---
+
+## 7. Verification Evidence & Test Results
+
+### 7.1 Backend Test Suite (14 Suites / 166 Tests)
+Executed via `npm --prefix backend test` against PostgreSQL:
+```text
+ ✓ __tests__/admin.test.ts (11 tests) 615ms
+ ✓ __tests__/ordersAndDelivery.test.ts (38 tests) 1.2s
+ ✓ __tests__/ownerLifecycle.test.ts (15 tests) 850ms
+ ✓ __tests__/contract.orders.test.ts (12 tests) 250ms
+ ✓ __tests__/storefrontFlows.test.ts (10 tests) 448ms
+ ✓ __tests__/configAndDelivery.unit.test.ts (26 tests) 113ms
+ ✓ __tests__/middleware.test.ts (10 tests) 50ms
+ ✓ __tests__/health.test.ts (4 tests) 59ms
+ ✓ __tests__/seedSafety.test.ts (4 tests) 5ms
+ ✓ __tests__/env.test.ts (4 tests) 5ms
+ ✓ __tests__/contract.test.ts (3 tests) 5ms
+ ✓ __tests__/inventory.test.ts (6 tests) 2ms
+ ✓ __tests__/media.test.ts (3 tests) 8ms
+ ✓ __tests__/integration.test.ts (20 tests) 412ms
+
+ Test Files  14 passed (14)
+      Tests  166 passed (166)
 ```
 
-1. **Manual UPI (`UPI_MANUAL`):** The customer receives a dynamic UPI intent URI (`upi://pay?pa=...&pn=The+Nail+Lounge&am=...&cu=INR&tn=...`) and merchant VPA. They input their transaction UTR on the confirmation page. The system records the UTR without marking the order as paid.
-2. **Cash on Delivery (`COD`):** Marked as `paymentStatus: PENDING` and flagged with "Phone Verification Required". Our studio representative confirms the shipping address via phone call before parcel pickup.
-3. **Owner Reconciliation:** Only the authenticated studio owner (`/owner/orders`) can reconcile payment and transition orders to `PAID` or `CONFIRMED`.
+### 7.2 Frontend Test Suite (4 Suites / 27 Tests)
+Executed via `npm --prefix frontend test`:
+```text
+ ✓ src/__tests__/checkoutAttempt.test.ts (6 tests) 11ms
+ ✓ src/__tests__/orderContract.test.ts (7 tests) 8ms
+ ✓ src/__tests__/displayAndConfig.test.ts (4 tests) 13ms
+ ✓ src/__tests__/noFakeFeatures.test.ts (10 tests) 33ms
 
----
-
-## 6. Storefront UX & Copy Remediation
-
-All prototype/simulation notices have been systematically eliminated from user-facing customer touchpoints:
-1. **Announcement Bar (`AnnouncementBar.tsx`):**
-   - Updated copy: *"Studio Handcrafted in Abohar • Minimum Merchandise Order ₹999 • Delivery charges ₹60/kg • Dispatched from Abohar, Punjab, India"*
-2. **Minimum Order Progress Meter (`MinimumOrderMeter.tsx`):**
-   - Replaced `FreeShippingMeter`. Real-time progress bar towards the ₹999 merchandise threshold. Explicitly clarifies that delivery charges are calculated separately and do not count toward the minimum.
-3. **Cart Drawer (`CartDrawer.tsx`):**
-   - Removed all hardcoded fixture imports (`FIXTURE_PRODUCTS`).
-   - Disabled checkout button when subtotal < ₹999.
-   - Clarified delivery charges are calculated at checkout.
-4. **Cart Page (`cart/page.tsx`):**
-   - Replaced "Shipping Fee" with "Delivery charges (Calculated at checkout)".
-   - Added persistent minimum order warning banner if subtotal < ₹999.
-5. **Checkout Page (`checkout/page.tsx`):**
-   - Subtotal guard prevents checkout if subtotal < ₹999.
-   - Real-time courier delivery quotation powered by `POST /api/v1/delivery/quote`.
-   - Replaced simulated radios with verified `UPI_MANUAL` and `COD` options.
-   - Connected directly to backend `POST /api/v1/orders`.
-6. **Order Confirmation Page (`order-confirmation/[orderNumber]/page.tsx`):**
-   - Removed `sessionStorage` mock fixture reliance. Fetches real order from database using secure token.
-   - Dynamic UPI payment card with copyable VPA, deep link button, and real-time UTR submission form.
-7. **Policies (`policies/[slug]/page.tsx`):**
-   - Section 3 rewritten to state ₹999 minimum order and ₹60/kg courier delivery charges.
-
----
-
-## 7. Owner Operations Interface
-
-- **Route:** `frontend/src/app/owner/orders/page.tsx`
-- **Backend API:** `GET /api/v1/owner/orders` and `PATCH /api/v1/owner/orders/:id/status`
-- **Security Guard:** Strictly requires `x-owner-secret` header matching `env.OWNER_SECRET_KEY`.
-- **Capabilities:**
-  - View all database orders sorted by date.
-  - Inspect customer full name, mobile number (one-click `tel:` link), email, full shipping address, and pincode.
-  - View ordered items, SKUs, unit prices, line totals, parcel weight, and delivery charges.
-  - Review customer-claimed UTR numbers.
-  - One-click actions:
-    - **Confirm Payment & Deduct Stock:** Sets `paymentStatus: "PAID"`, `orderStatus: "CONFIRMED"`, and commits inventory deduction.
-    - **Mark Shipped:** Sets `orderStatus: "SHIPPED"`.
-    - **Mark Delivered:** Sets `orderStatus: "DELIVERED"`.
-    - **Cancel Order:** Sets `orderStatus: "CANCELLED"`, automatically returning reserved stock back to active ATS inventory.
-
----
-
-## 8. Real Catalogue Readiness & Safety Gate
-
-A dedicated CLI utility has been implemented at `backend/prisma/importRealCatalogue.ts` and registered as `npm run catalogue:import`:
-
-- **Dry-Run Mode (`--dry-run`, Default):**
-  - Validates JSON format, SKU uniqueness, product slugs, positive prices, variant definitions, positive inventory, non-empty descriptions, and category existence in PostgreSQL.
-  - Reports product counts, variant totals, stock units, and warnings.
-  - Performs **zero** database writes.
-- **Commit Mode (`--commit`):**
-  - Executes inside an atomic Prisma transaction.
-  - Safely sets `isPublished: false` on fictional development fixtures (`FIX-` prefix) so they disappear from the storefront without breaking existing order history.
-  - Upserts real products, variants, initial inventories, and image sets with `isPublished: true`.
-- **Template Provided:** `backend/prisma/realCatalogueTemplate.json` includes sample real items (handcrafted press-on sets, gel systems, prep kits) with realistic weights (45g–110g) and attributes.
-
----
-
-## 9. API Endpoints Specification & Contracts
-
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| `POST` | `/api/v1/delivery/quote` | Public | Computes delivery charge from parcel items weight + 100g packaging at ₹60/kg. |
-| `POST` | `/api/v1/orders` | Public | Places guest order, validates subtotal >= ₹999, reserves stock, creates token & idempotency. |
-| `GET` | `/api/v1/orders/:orderNumber?token=...` | Token | Retrieves persistent order receipt. Rejects unauthorized access with 404. |
-| `PATCH` | `/api/v1/orders/:orderNumber/utr?token=...` | Token | Submits customer UTR, updates verification status to `UTR_SUBMITTED`. |
-| `GET` | `/api/v1/owner/orders` | Owner Secret | Lists all orders with customer PII, items, weights, and payment claims. |
-| `PATCH` | `/api/v1/owner/orders/:id/status` | Owner Secret | Updates order/payment status, deducts stock on payment, releases stock on cancel. |
-| `POST` | `/api/v1/checkout` | N/A | **Deprecated & Removed** (returns 404). |
-
----
-
-## 10. Test Execution & Quality Assurance
-
-### 10.1 Backend Test Results (`npm --prefix backend test`)
-- **Framework:** Vitest v3.2.7 + Supertest
-- **Test Suites:** 10 passed (10 total)
-- **Tests:** 76 passed (76 total)
-  - `ordersAndDelivery.test.ts`: Delivery quote calculation, ₹999 min order rejection, valid order placement, stock reservation, idempotency duplicate prevention, token security guard, customer UTR submission, owner secret unauthorized guard, owner order listing.
-  - `storefrontFlows.test.ts`: 6 customer journeys (homepage merchandising, shop all with filters/sorting, collection details, search flow, product detail availability, safety gates).
-  - `catalogue.test.ts`: Category listing, product listings, detail lookups, keyword search, publication gates.
-  - `contract.test.ts`, `inventory.test.ts`, `media.test.ts`, `seedSafety.test.ts`, `health.test.ts`, `middleware.test.ts`, `env.test.ts`.
-
-### 10.2 TypeScript & Build Verification
-- **Backend Type-Check (`npm --prefix backend run type-check`):** Clean exit (0 errors).
-- **Frontend Type-Check (`npm --prefix frontend run type-check`):** Clean exit (0 errors).
-- **Frontend Next.js Build (`npm --prefix frontend run build`):** Clean compilation in 9.7s; all 14 routes statically/dynamically generated with zero warnings or errors.
-
----
-
-## 11. Security Audit & Protection Controls
-
-1. **PII Protection:** Guest order details are protected by high-entropy 128-bit tokens (`orderAccessToken`). Attempting to guess an order number returns 404 without leaking customer identity.
-2. **Owner Route Hardening:** `/api/v1/owner/*` requires exact header matching `x-owner-secret: env.OWNER_SECRET_KEY`. Requests without this header fail with 401 `UNAUTHORIZED`.
-3. **Idempotency Locks:** Network retries and duplicate form clicks with the same `idempotencyKey` return the existing order without deducting stock twice or duplicating invoices.
-4. **Seed Safety:** Production seed override (`ALLOW_PRODUCTION_SEED`) remains permanently disallowed in seed scripts. Fictional data can never contaminate production.
-5. **SQL Injection & XSS:** All queries parameterized via Prisma ORM; user inputs sanitized and validated via Zod schemas.
-
----
-
-## 12. Operational Runbook for Launch Day
-
-### Step 1: Environment Variables Setup
-On the production server, configure:
-```env
-# Database
-DATABASE_URL="postgresql://<user>:<password>@<host>:5432/<dbname>?schema=public"
-
-# Store Policies
-MIN_ORDER_MERCHANDISE_SUBTOTAL=999
-DELIVERY_RATE_PER_KG=60
-PACKAGING_WEIGHT_GRAMS=100
-DELIVERY_BILLING_METHOD=CEIL_KG
-
-# Merchant Payment Info
-MERCHANT_UPI_VPA="thenaillounge@okhdfcbank"
-MERCHANT_UPI_NAME="The Nail Lounge Abohar"
-COD_ENABLED=true
-
-# Security
-OWNER_SECRET_KEY="<strong-random-64-character-passphrase>"
+ Test Files  4 passed (4)
+      Tests  27 passed (27)
 ```
 
-### Step 2: Database Migration
-```bash
-cd backend
-npx prisma migrate deploy
-```
+### 7.3 Production Build Verification
+1. **Frontend Production Build (`next build`)**:
+   - Compiled in 5.3s.
+   - All 22 static and dynamic routes generated successfully.
+   - Zero ESLint or TypeScript errors.
+2. **Backend Production Build (`tsc`)**:
+   - Successfully compiled TypeScript into `backend/dist/`.
+   - Zero compilation errors.
 
-### Step 3: Real Catalogue Import
-1. Create `backend/prisma/live_catalogue.json` following the schema in `realCatalogueTemplate.json`.
-2. Run validation dry-run:
+---
+
+## 8. Merchant Operational Runbook
+
+### 8.1 First-Time Setup
+1. **Ensure PostgreSQL is running**: Database `the_nail_lounge` on `localhost:5432`.
+2. **Apply Migrations**: `cd backend && npx prisma migrate deploy`.
+3. **Provision Administrator Account**:
    ```bash
-   npm run catalogue:import -- --file=prisma/live_catalogue.json
+   npm --prefix backend run admin:provision -- --user admin --password "YourStrongPassword2026!"
    ```
-3. Commit real products and retire fixtures:
+4. **Start Backend & Frontend**:
    ```bash
-   npm run catalogue:import -- --commit --file=prisma/live_catalogue.json
+   # Terminal 1: Backend API
+   npm --prefix backend run dev
+
+   # Terminal 2: Next.js Frontend
+   npm --prefix frontend run dev
    ```
 
-### Step 4: Start Services
-- Start Express Backend: `npm start` (port 4000)
-- Start Next.js Frontend: `npm start` (port 3000)
-- Test end-to-end checkout with a live ₹999 test order.
-
----
-
-## 13. Unresolved Merchant Blockers & Decisions
-
-The merchant must resolve the following 5 items before switching the site to `READY FOR LIVE ORDERS`:
-
-1. **Official UPI ID (VPA):** Currently defaulted to `thenaillounge@okhdfcbank` in configuration. Merchant must supply the actual registered merchant UPI ID tied to their business bank account.
-2. **COD Policy Decision:** Merchant must confirm whether Cash on Delivery should be enabled (`COD_ENABLED=true`) or disabled for initial launch to prevent bogus shipments.
-3. **Real Product Catalogue & Inventory:** Merchant must supply photographs, names, pricing, and initial quantities for actual physical inventory.
-4. **Courier Partner Protocol:** Merchant must confirm the courier partner (e.g. Shiprocket, Delhivery, India Post Speed Post) for Abohar studio parcel dispatch at the ₹60/kg rate.
-5. **Owner Secret Key Passphrase:** Merchant must select a confidential passphrase for logging into `/owner/orders`.
-
----
-
-## 14. Sign-off & Recommendation
-
-### Recommendation
-**Deploy to Private Staging / Private Demonstration Environment.**
-
-The technical implementation is complete, resilient, and fully verified. Once the merchant supplies the 5 items in Section 13, running `npm run catalogue:import -- --commit` will instantly promote the storefront to full live commercial operations.
-
+### 8.2 Daily Operating Workflow
+1. **Log in to Admin**: Navigate to `http://localhost:3000/admin/login` and sign in.
+2. **Upload Store Payment QR**:
+   - Go to **Store Settings & QR** (`/admin/settings`).
+   - Upload your studio's official UPI QR code image (GPay, PhonePe, Paytm, or BHIM).
+   - Enter your admin password to confirm.
+   - Verify that your merchant UPI ID (e.g. `merchant@okhdfcbank`) is decoded correctly.
+3. **Review & Publish Products**:
+   - Go to **Products** (`/admin/products`).
+   - Review styles, add new products, or set variant prices.
+   - Toggle products to **Published**.
+4. **Process Incoming Customer Orders**:
+   - Go to **Orders** (`/admin/orders`).
+   - Click **Verification Required** tab to see orders where customers entered a UTR reference.
+   - Check your bank account for the matching transaction reference and amount.
+   - Click **Confirm Paid** to verify payment and permanently deduct physical stock.
+5. **Dispatch & Tracking**:
+   - When parcel is packed, click **Dispatch**.
+   - Enter courier partner name (e.g. Delhivery, DTDC) and tracking number.
+   - The customer can see the tracking reference on their order confirmation page.
+6. **Mark Delivered**:
+   - Once delivery is confirmed by the courier, mark the order **Delivered**.

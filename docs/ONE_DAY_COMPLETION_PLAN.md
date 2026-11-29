@@ -1,3 +1,5 @@
+> **SUPERSEDED (28 Nov 2026).** This document predates the transactional remediation and contains claims that were found to be inaccurate. Current status: [FINAL_IMPLEMENTATION_REPORT.md](FINAL_IMPLEMENTATION_REPORT.md); merchant inputs: [FINAL_MERCHANT_INPUTS.md](FINAL_MERCHANT_INPUTS.md).
+
 # THE NAIL LOUNGE — 1-DAY COMPLETION & LAUNCH EXECUTION PLAN
 **Target Launch Window:** 1 Working Day (Estimated Total Engineering: 8.5 Hours)  
 **Roles:** Full-Stack Architect, Next.js Engineer, Express/TypeScript Engineer, PostgreSQL/Prisma Engineer, QA Lead  

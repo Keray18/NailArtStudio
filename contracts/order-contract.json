@@ -1,0 +1,12 @@
+{
+  "$comment": "Canonical order API contract. Backend (__tests__/contract.orders.test.ts) asserts real API responses have exactly these keys; frontend (src/services/__tests__/orderContract.test.ts) asserts its types/consumers use exactly these keys. Change both sides together.",
+  "OrderDTO": ["orderNumber", "status", "paymentMethod", "paymentStatus", "verificationStatus", "paymentReference", "subtotal", "deliveryCharge", "totalAmount", "totalWeightGrams", "packagingWeightGrams", "currency", "notes", "courierPartner", "trackingNumber", "isTestOrder", "createdAt", "expiresAt", "items", "shippingAddress", "paymentDetails"],
+  "CreatedOrderExtraKeys": ["orderAccessToken"],
+  "OwnerOrderExtraKeys": ["id", "customer", "inventoryState", "paymentNotes", "cancellationReason", "allowedActions", "updatedAt"],
+  "OrderItemDTO": ["id", "productName", "variantTitle", "sku", "unitPrice", "weightGrams", "quantity", "lineTotal"],
+  "OrderAddressDTO": ["fullName", "phone", "addressLine1", "addressLine2", "landmark", "city", "state", "postalCode"],
+  "UpiPaymentDetailsDTO": ["upiVpa", "payeeName", "amount", "currency", "transactionNote", "upiUri", "instructions"],
+  "CreateOrderRequest": ["customer", "shippingAddress", "paymentMethod", "items", "idempotencyKey", "expectedTotals", "notes"],
+  "OwnerActions": ["CONFIRM_PAYMENT", "ACCEPT_COD", "MARK_SHIPPED", "MARK_DELIVERED", "CONFIRM_COD_COLLECTED", "UPDATE_TRACKING", "CANCEL"],
+  "OrderStatuses": ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED", "EXPIRED"]
+}

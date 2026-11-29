@@ -1,38 +1,51 @@
 import { Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import { ownerService } from "./owner.service";
 import { sendSuccess } from "../../utils/apiResponse";
-import { AppError } from "../../utils/appError";
-import { env } from "../../config/env";
+import { RequestValidationSchema } from "../../middleware/validate.middleware";
+import { OwnerAction } from "../orders/orderLifecycle";
 
-export function requireOwnerAuth(req: Request, _res: Response, next: NextFunction): void {
-  const secret = req.headers["x-owner-secret"];
-  if (!secret || secret !== env.OWNER_SECRET_KEY) {
-    throw new AppError("Invalid or missing merchant owner secret.", 401, "UNAUTHORIZED");
-  }
-  next();
-}
+const note = z.string().trim().min(1).max(300).optional();
+const courierPartner = z.string().trim().min(2).max(100).optional();
+const trackingNumber = z.string().trim().min(3).max(100).optional();
 
-export async function getOwnerOrders(_req: Request, res: Response, next: NextFunction): Promise<void> {
+export const ownerActionBodySchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("CONFIRM_PAYMENT"), note }).strict(),
+  z.object({ action: z.literal("ACCEPT_COD"), note }).strict(),
+  z.object({ action: z.literal("MARK_SHIPPED"), courierPartner, trackingNumber }).strict(),
+  z.object({ action: z.literal("MARK_DELIVERED") }).strict(),
+  z.object({ action: z.literal("CONFIRM_COD_COLLECTED"), note }).strict(),
+  z.object({ action: z.literal("UPDATE_TRACKING"), courierPartner, trackingNumber }).strict(),
+  z
+    .object({
+      action: z.literal("CANCEL"),
+      reason: z.string().trim().min(3, "A cancellation reason is required").max(300),
+      restock: z.boolean().optional(),
+    })
+    .strict(),
+]);
+
+export const ownerActionSchema: RequestValidationSchema = {
+  params: z.object({ id: z.string().uuid("Invalid order id") }).strict(),
+  body: ownerActionBodySchema,
+};
+
+export const ownerListSchema: RequestValidationSchema = {
+  query: z.object({ limit: z.coerce.number().int().min(1).max(500).optional() }).strict(),
+};
+
+export async function getOwnerOrders(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const orders = await ownerService.listOrders();
-    sendSuccess(res, orders, 200);
+    const limit = req.query.limit === undefined ? undefined : Number(req.query.limit);
+    sendSuccess(res, await ownerService.listOrders(limit), 200);
   } catch (err) {
     next(err);
   }
 }
 
-export async function updateOwnerOrderStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function applyOwnerOrderAction(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const orderId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const { status, paymentStatus, trackingNumber, courierPartner, notes } = req.body;
-
-    const updated = await ownerService.updateOrderStatus(orderId, {
-      status,
-      paymentStatus,
-      trackingNumber,
-      courierPartner,
-      notes,
-    });
+    const updated = await ownerService.applyAction(String(req.params.id), req.body as OwnerAction);
     sendSuccess(res, updated, 200);
   } catch (err) {
     next(err);

@@ -1,128 +1,53 @@
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/appError";
-import { OrderStatus, PaymentStatus } from "@prisma/client";
+import { logger } from "../../utils/logger";
+import { applyInventoryOp, OwnerAction, planOwnerTransition } from "../orders/orderLifecycle";
+import { toOwnerOrderDTO } from "../orders/orders.mapper";
+import { OwnerOrderDTO } from "../orders/orders.types";
+
+const ORDER_INCLUDE = { items: true, customer: true } as const;
 
 export class OwnerService {
-  /**
-   * Lists all customer orders for authenticated merchant review.
-   */
-  async listOrders(limit = 100) {
+  async listOrders(limit = 100): Promise<OwnerOrderDTO[]> {
     const orders = await prisma.order.findMany({
       take: limit,
       orderBy: { createdAt: "desc" },
-      include: {
-        items: true,
-        customer: true,
-      },
+      include: ORDER_INCLUDE,
     });
-
-    return orders.map((o) => ({
-      id: o.id,
-      orderNumber: o.orderNumber,
-      createdAt: o.createdAt.toISOString(),
-      status: o.status,
-      paymentMethod: o.paymentMethod,
-      paymentStatus: o.paymentStatus,
-      paymentReference: o.paymentReference,
-      verificationStatus: o.verificationStatus,
-      subtotal: Number(o.subtotal),
-      deliveryCharge: Number(o.deliveryCharge ?? o.shippingFee ?? 0),
-      totalAmount: Number(o.totalAmount),
-      totalWeightGrams: o.totalWeightGrams,
-      customer: {
-        fullName: o.customer.fullName,
-        phone: o.customer.phone,
-        email: o.customer.email,
-      },
-      shippingAddress: o.shippingAddressSnapshot as any,
-      items: o.items.map((i) => ({
-        id: i.id,
-        productName: i.productName,
-        variantTitle: i.variantTitle,
-        sku: i.sku,
-        unitPrice: Number(i.unitPrice),
-        weightGrams: i.weightGrams,
-        quantity: i.quantity,
-        lineTotal: Number(i.lineTotal),
-      })),
-      notes: o.notes,
-      expiresAt: o.expiresAt ? o.expiresAt.toISOString() : null,
-    }));
+    return orders.map(toOwnerOrderDTO);
   }
 
   /**
-   * Updates order fulfillment status or payment status.
-   * Handles stock deduction upon payment confirmation, or stock release upon cancellation.
+   * Applies one owner action atomically. The order row is claimed with a conditional UPDATE that matches
+   * the exact lifecycle state the plan was computed from; a concurrent request (double click, second tab,
+   * expiry sweeper) that already changed the order makes the claim match zero rows and we return 409
+   * without touching inventory.
    */
-  async updateOrderStatus(
-    orderId: string,
-    updates: {
-      status?: OrderStatus;
-      paymentStatus?: PaymentStatus;
-      trackingNumber?: string;
-      courierPartner?: string;
-      notes?: string;
-    }
-  ) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { items: true },
-    });
+  async applyAction(orderId: string, action: OwnerAction): Promise<OwnerOrderDTO> {
+    const order = await prisma.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE });
+    if (!order) throw new AppError("Order not found.", 404, "ORDER_NOT_FOUND");
 
-    if (!order) {
-      throw new AppError("Order not found.", 404, "ORDER_NOT_FOUND");
-    }
+    const plan = planOwnerTransition(order, action);
 
-    return await prisma.$transaction(async (tx) => {
-      // 1. If marking PAID from PENDING_VERIFICATION: Deduct actual inventory
-      if (
-        updates.paymentStatus === PaymentStatus.PAID &&
-        order.paymentStatus !== PaymentStatus.PAID
-      ) {
-        for (const item of order.items) {
-          await tx.productInventory.update({
-            where: { variantId: item.variantId },
-            data: {
-              quantity: { decrement: item.quantity },
-              reservedQuantity: { decrement: item.quantity },
-            },
-          });
-        }
-      }
-
-      // 2. If cancelling an active order: Release reserved inventory
-      if (
-        updates.status === OrderStatus.CANCELLED &&
-        order.status !== OrderStatus.CANCELLED &&
-        order.paymentStatus !== PaymentStatus.PAID
-      ) {
-        for (const item of order.items) {
-          await tx.productInventory.update({
-            where: { variantId: item.variantId },
-            data: {
-              reservedQuantity: { decrement: item.quantity },
-            },
-          });
-        }
-      }
-
-      const updated = await tx.order.update({
-        where: { id: orderId },
-        data: {
-          ...(updates.status && { status: updates.status }),
-          ...(updates.paymentStatus && {
-            paymentStatus: updates.paymentStatus,
-            verificationStatus: updates.paymentStatus === PaymentStatus.PAID ? "VERIFIED_BY_OWNER" : order.verificationStatus,
-          }),
-          ...(updates.trackingNumber && { trackingNumber: updates.trackingNumber }),
-          ...(updates.courierPartner && { courierPartner: updates.courierPartner }),
-          ...(updates.notes && { notes: updates.notes }),
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          status: order.status,
+          paymentStatus: order.paymentStatus,
+          inventoryState: order.inventoryState,
         },
-        include: { items: true, customer: true },
+        data: plan.data,
       });
-
-      return updated;
+      if (claimed.count !== 1) {
+        throw new AppError("This order was changed by another action. Refresh and try again.", 409, "ORDER_STATE_CHANGED");
+      }
+      if (plan.inventoryOp) await applyInventoryOp(tx, plan.inventoryOp, order.items);
     });
+
+    logger.info("Owner order action applied", { orderNumber: order.orderNumber, action: action.action });
+    const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: ORDER_INCLUDE });
+    return toOwnerOrderDTO(updated);
   }
 }
 

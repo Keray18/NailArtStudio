@@ -1,6 +1,8 @@
 import express, { Application, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import path from "path";
 import { env } from "./config/env";
 import { requestIdMiddleware } from "./middleware/requestId.middleware";
 import { globalRateLimiter } from "./middleware/rateLimit.middleware";
@@ -14,7 +16,11 @@ import { searchRouter } from "./modules/catalogue/search/search.routes";
 import { deliveryRouter } from "./modules/delivery/delivery.routes";
 import { ordersRouter } from "./modules/orders/orders.routes";
 import { ownerRouter } from "./modules/owner/owner.routes";
+import { storeRouter } from "./modules/store/store.routes";
+import { adminRouter } from "./modules/admin/admin.routes";
 import { logger } from "./utils/logger";
+import { AppError } from "./utils/appError";
+import { redactUrl } from "./utils/redact";
 
 export function createApp(): Application {
   const app = express();
@@ -26,11 +32,10 @@ export function createApp(): Application {
   app.use(helmet());
 
   // 3. CORS Policy
-  const allowedOrigins = [
-    env.FRONTEND_ORIGIN,
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-  ];
+  const allowedOrigins =
+    env.NODE_ENV === "production"
+      ? [env.FRONTEND_ORIGIN]
+      : [env.FRONTEND_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000"];
 
   app.use(
     cors({
@@ -40,29 +45,38 @@ export function createApp(): Application {
         if (allowedOrigins.includes(origin)) {
           return callback(null, true);
         }
-        return callback(new Error(`CORS error: Origin ${origin} not allowed by Access-Control-Allow-Origin`));
+        // Requests from non-allowlisted origins are refused outright (also blocks simple cross-site POSTs)
+        return callback(new AppError(`Origin ${origin} is not allowed`, 403, "CORS_ORIGIN_DENIED"));
       },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id", "X-Admin-CSRF", "x-admin-csrf", "X-Requested-With"],
+      maxAge: 600,
     })
   );
 
-  // 4. Request Correlation ID
+  // 4. Cookie Parsing
+  app.use(cookieParser());
+
+  // 5. Request Correlation ID
   app.use(requestIdMiddleware);
 
-  // 5. Body Parsing with bounded size limits
-  app.use(express.json({ limit: "1mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+  // 6. Body Parsing with bounded size limits
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+
+  // 7. Static file serving for uploads
+  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
   // 6. Request Logging Middleware
   app.use((req: Request, res: Response, next: NextFunction) => {
     const startTime = Date.now();
     res.on("finish", () => {
       const durationMs = Date.now() - startTime;
-      logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} - ${durationMs}ms`, {
+      const safeUrl = redactUrl(req.originalUrl);
+      logger.info(`${req.method} ${safeUrl} ${res.statusCode} - ${durationMs}ms`, {
         method: req.method,
-        url: req.originalUrl,
+        url: safeUrl,
         statusCode: res.statusCode,
         durationMs,
       }, req.id);
@@ -83,6 +97,8 @@ export function createApp(): Application {
   apiV1Router.use("/delivery", deliveryRouter);
   apiV1Router.use("/orders", ordersRouter);
   apiV1Router.use("/owner", ownerRouter);
+  apiV1Router.use("/store", storeRouter);
+  apiV1Router.use("/admin", adminRouter);
 
   app.use("/api/v1", apiV1Router);
 

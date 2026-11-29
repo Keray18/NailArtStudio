@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { requireOwnerAuth, getOwnerOrders, updateOwnerOrderStatus } from "./owner.controller";
+import { requireOwnerAuth } from "../../middleware/ownerAuth.middleware";
+import { validateRequest } from "../../middleware/validate.middleware";
+import { applyOwnerOrderAction, getOwnerOrders, ownerActionSchema, ownerListSchema } from "./owner.controller";
 
 export const ownerRouter = Router();
 
-// All owner routes strictly require the x-owner-secret header
+// Every owner route requires `Authorization: Bearer <OWNER_SECRET_KEY>`
 ownerRouter.use(requireOwnerAuth);
 
-ownerRouter.get("/orders", getOwnerOrders);
-ownerRouter.patch("/orders/:id/status", updateOwnerOrderStatus);
-
+ownerRouter.get("/orders", validateRequest(ownerListSchema), getOwnerOrders);
+ownerRouter.post("/orders/:id/actions", validateRequest(ownerActionSchema), applyOwnerOrderAction);

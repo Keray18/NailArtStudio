@@ -130,10 +130,8 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
       title: "Quality & Origin Disclosures",
       content: (
         <div className="space-y-1.5 text-xs text-espresso/80">
-          <p>&bull; <strong>Country of Origin:</strong> India (Abohar Studio Dispatch)</p>
-          <p>&bull; <strong>Net Quantity:</strong> 1 Complete Box Set</p>
-          <p>&bull; <strong>Adhesive Safety:</strong> Formaldehyde-free, non-damaging adhesive formula</p>
-          <p>&bull; <strong>Customer Care:</strong> support@thenaillounge.in &bull; +91 98765 43210</p>
+          <p>&bull; <strong>Dispatched from:</strong> Abohar, Punjab, India</p>
+          <p>&bull; <strong>Customer Care:</strong> see our <Link href="/contact" className="text-rose underline">Contact page</Link></p>
         </div>
       ),
     },

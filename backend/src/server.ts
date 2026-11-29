@@ -2,17 +2,43 @@ import { app } from "./app";
 import { env } from "./config/env";
 import { logger } from "./utils/logger";
 import { disconnectPrisma } from "./lib/prisma";
+import { prisma } from "./lib/prisma";
+import { startReservationSweeper, stopReservationSweeper } from "./modules/orders/reservations.service";
 import http from "http";
 
 const PORT = env.PORT;
 
-const server: http.Server = app.listen(PORT, () => {
-  logger.info(`The Nail Lounge Backend API initialized successfully`, {
-    port: PORT,
-    environment: env.NODE_ENV,
-    apiPrefix: "/api/v1",
+/**
+ * LIVE mode refuses to start while fictional development fixtures (SKU prefix FIX-) are publicly purchasable.
+ */
+async function assertLiveCatalogueIsGenuine(): Promise<void> {
+  if (env.ORDER_MODE !== "LIVE") return;
+  const fixtures = await prisma.productVariant.count({
+    where: { isPublished: true, OR: [{ sku: { startsWith: "FIX-" } }, { product: { sku: { startsWith: "FIX-" }, isPublished: true } }] },
   });
-});
+  if (fixtures > 0) {
+    logger.error(`LIVE mode refused: ${fixtures} published development fixture variant(s) found. Retire fixtures via the catalogue import before going live.`);
+    process.exit(1);
+  }
+}
+
+let server: http.Server;
+
+void (async () => {
+  await assertLiveCatalogueIsGenuine();
+  server = app.listen(PORT, () => {
+    logger.info(`The Nail Lounge Backend API initialized successfully`, {
+      port: PORT,
+      environment: env.NODE_ENV,
+      apiPrefix: "/api/v1",
+      orderMode: env.ORDER_MODE,
+    });
+    if (env.ORDER_MODE !== "LIVE") {
+      logger.warn(`ORDER_MODE=${env.ORDER_MODE}: this server is NOT accepting genuine customer orders.`);
+    }
+  });
+  startReservationSweeper();
+})();
 
 let isShuttingDown = false;
 
@@ -29,7 +55,10 @@ async function handleShutdown(signal: string, exitCode = 0): Promise<void> {
   }, 10000);
   forceExitTimer.unref();
 
+  stopReservationSweeper();
+
   // 1. Stop accepting new HTTP requests
+  if (!server) process.exit(exitCode);
   server.close(async (err) => {
     if (err) {
       logger.error("Error occurred while closing HTTP server", { error: String(err) });

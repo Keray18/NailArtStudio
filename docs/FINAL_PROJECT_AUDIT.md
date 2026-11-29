@@ -1,3 +1,5 @@
+> **SUPERSEDED (28 Nov 2026).** This document predates the transactional remediation and contains claims that were found to be inaccurate. Current status: [FINAL_IMPLEMENTATION_REPORT.md](FINAL_IMPLEMENTATION_REPORT.md); merchant inputs: [FINAL_MERCHANT_INPUTS.md](FINAL_MERCHANT_INPUTS.md).
+
 # THE NAIL LOUNGE — COMPREHENSIVE REPOSITORY & ARCHITECTURE AUDIT
 **Date:** November 15, 2026  
 **Auditor Roles:** Principal Full-Stack Engineer, E-Commerce Product Architect, Senior Next.js/React Engineer, Node.js/Express Backend Engineer, PostgreSQL/Prisma Database Architect, Security & Release Engineer  

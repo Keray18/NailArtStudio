@@ -45,7 +45,6 @@ export interface ICatalogueService {
   getProductsByCategory(category: CategorySlug): Promise<Product[]>;
   getProductsByCollection(collectionSlug: string): Promise<Product[]>;
   searchProducts(query: string): Promise<Product[]>;
-  validatePincode(pincode: string): Promise<{ city: string; state: string; isServiceable: boolean; estimatedDays: string }>;
 }
 
 export type CatalogueRepository = ICatalogueService;
@@ -167,28 +166,6 @@ export class MockCatalogueAdapter implements ICatalogueService {
     );
   }
 
-  async validatePincode(pincode: string): Promise<{ city: string; state: string; isServiceable: boolean; estimatedDays: string }> {
-    const cleanPin = pincode.trim();
-    if (!/^\d{6}$/.test(cleanPin)) {
-      return {
-        city: "",
-        state: "",
-        isServiceable: false,
-        estimatedDays: "",
-      };
-    }
-
-    const state = cleanPin.startsWith("15") ? "Punjab" : cleanPin.startsWith("11") ? "Delhi" : cleanPin.startsWith("40") ? "Maharashtra" : "India";
-    const city = cleanPin.startsWith("152116") ? "Abohar (Local Express)" : cleanPin.startsWith("15") ? "Bathinda / Punjab" : cleanPin.startsWith("11") ? "New Delhi" : "Metro Center";
-    const estimatedDays = cleanPin.startsWith("152116") ? "Same Day / Next Day" : cleanPin.startsWith("15") ? "2–3 Business Days" : "3–5 Business Days";
-
-    return {
-      city,
-      state,
-      isServiceable: true,
-      estimatedDays,
-    };
-  }
 }
 
 /**
@@ -301,29 +278,6 @@ export class HttpCatalogueAdapter implements CatalogueRepository {
     }
   }
 
-  async validatePincode(pincode: string): Promise<{ city: string; state: string; isServiceable: boolean; estimatedDays: string }> {
-    // Client pincode heuristic for Punjab & Indian metro serviceability
-    const cleanPin = pincode.trim();
-    if (!/^\d{6}$/.test(cleanPin)) {
-      return {
-        city: "",
-        state: "",
-        isServiceable: false,
-        estimatedDays: "",
-      };
-    }
-
-    const state = cleanPin.startsWith("15") ? "Punjab" : cleanPin.startsWith("11") ? "Delhi" : cleanPin.startsWith("40") ? "Maharashtra" : "India";
-    const city = cleanPin.startsWith("152116") ? "Abohar (Local Express)" : cleanPin.startsWith("15") ? "Bathinda / Punjab" : cleanPin.startsWith("11") ? "New Delhi" : "Metro Center";
-    const estimatedDays = cleanPin.startsWith("152116") ? "Same Day / Next Day" : cleanPin.startsWith("15") ? "2–3 Business Days" : "3–5 Business Days";
-
-    return {
-      city,
-      state,
-      isServiceable: true,
-      estimatedDays,
-    };
-  }
 }
 
 /**

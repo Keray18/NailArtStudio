@@ -1,3 +1,5 @@
+> **SUPERSEDED (28 Nov 2026).** This document predates the transactional remediation and contains claims that were found to be inaccurate. Current status: [FINAL_IMPLEMENTATION_REPORT.md](FINAL_IMPLEMENTATION_REPORT.md); merchant inputs: [FINAL_MERCHANT_INPUTS.md](FINAL_MERCHANT_INPUTS.md).
+
 # THE NAIL LOUNGE — COMPREHENSIVE FEATURE MATRIX
 **Date:** November 15, 2026  
 **Status Key:**  

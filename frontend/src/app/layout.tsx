@@ -3,9 +3,7 @@ import "@/styles/globals.css";
 import { BRAND_CONFIG } from "@/config/brand";
 import { CartProvider } from "@/hooks/useCart";
 import { WishlistProvider } from "@/hooks/useWishlist";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { CartDrawer } from "@/components/cart/CartDrawer";
+import { StorefrontShell } from "@/components/layout/StorefrontShell";
 
 export const metadata: Metadata = {
   title: {
@@ -31,10 +29,7 @@ export default function RootLayout({
       <body className="flex flex-col min-h-screen bg-ivory text-espresso font-sans antialiased">
         <WishlistProvider>
           <CartProvider>
-            <Header />
-            <main className="flex-1">{children}</main>
-            <CartDrawer />
-            <Footer />
+            <StorefrontShell>{children}</StorefrontShell>
           </CartProvider>
         </WishlistProvider>
       </body>

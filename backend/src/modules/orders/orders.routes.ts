@@ -1,10 +1,12 @@
 import { Router } from "express";
-import { createOrder, getOrder, submitUtr } from "./orders.controller";
+import { createOrder, getOrder, previewCheckout, submitUtr } from "./orders.controller";
 import { validateRequest } from "../../middleware/validate.middleware";
-import { createOrderSchema, getOrderSchema, submitUtrSchema } from "./orders.validator";
+import { sensitiveRateLimiter } from "../../middleware/rateLimit.middleware";
+import { checkoutPreviewSchema, createOrderSchema, getOrderSchema, submitUtrSchema } from "./orders.validator";
 
 export const ordersRouter = Router();
 
-ordersRouter.post("/", validateRequest(createOrderSchema), createOrder);
+ordersRouter.post("/preview", validateRequest(checkoutPreviewSchema), previewCheckout);
+ordersRouter.post("/", sensitiveRateLimiter, validateRequest(createOrderSchema), createOrder);
 ordersRouter.get("/:orderNumber", validateRequest(getOrderSchema), getOrder);
-ordersRouter.patch("/:orderNumber/utr", validateRequest(submitUtrSchema), submitUtr);
+ordersRouter.patch("/:orderNumber/utr", sensitiveRateLimiter, validateRequest(submitUtrSchema), submitUtr);

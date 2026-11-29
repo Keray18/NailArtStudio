@@ -11,6 +11,7 @@ export class ProductsRepository {
     const where: Prisma.ProductWhereInput = {
       isActive: true,
       isPublished: true,
+      isArchived: false,
     };
 
     // Category filter
@@ -133,7 +134,7 @@ export class ProductsRepository {
           },
           attributes: true,
           variants: {
-            where: { isPublished: true },
+            where: { isPublished: true, isArchived: false },
             include: {
               inventory: true,
             },
@@ -152,7 +153,7 @@ export class ProductsRepository {
   }
 
   public async findBySlug(slug: string) {
-    return prisma.product.findUnique({
+    const product = await prisma.product.findUnique({
       where: { slug },
       include: {
         category: true,
@@ -169,7 +170,7 @@ export class ProductsRepository {
           },
         },
         variants: {
-          where: { isPublished: true },
+          where: { isPublished: true, isArchived: false },
           orderBy: { sortOrder: "asc" },
           include: {
             inventory: true,
@@ -191,6 +192,12 @@ export class ProductsRepository {
         },
       },
     });
+
+    if (product && product.isArchived) {
+      return null;
+    }
+
+    return product;
   }
 
   public async findRelated(categoryId: string, excludeProductId: string, take = 4) {
@@ -200,6 +207,7 @@ export class ProductsRepository {
         id: { not: excludeProductId },
         isActive: true,
         isPublished: true,
+        isArchived: false,
       },
       take,
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }, { id: "asc" }],
@@ -211,7 +219,7 @@ export class ProductsRepository {
         },
         attributes: true,
         variants: {
-          where: { isPublished: true },
+          where: { isPublished: true, isArchived: false },
           include: {
             inventory: true,
           },

@@ -4,15 +4,10 @@ import { sendSuccess } from "../../utils/apiResponse";
 
 export async function getDeliveryQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { items, destinationPincode, destinationState } = req.body;
-    const quote = await deliveryService.calculateDeliveryQuote({
-      items,
-      destinationPincode,
-      destinationState,
-    });
+    const { items, destinationPincode } = req.body;
+    const quote = await deliveryService.calculateDeliveryQuote({ items, destinationPincode });
     sendSuccess(res, quote, 200);
   } catch (err) {
     next(err);
   }
 }
-

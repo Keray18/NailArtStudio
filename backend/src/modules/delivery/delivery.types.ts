@@ -5,19 +5,24 @@ export interface DeliveryQuoteItemInput {
 
 export interface DeliveryQuoteRequest {
   items: DeliveryQuoteItemInput[];
-  destinationPincode?: string;
-  destinationState?: string;
+  destinationPincode: string;
 }
 
+export type DeliveryBillingMethod = "CEIL_KG" | "PROPORTIONAL";
+
 export interface DeliveryQuoteResult {
-  isServiceable: boolean;
+  destinationPincode: string;
+  /** true only when the merchant configured a serviceable pincode list and this pincode matched it */
+  serviceabilityConfirmed: boolean;
   totalItemWeightGrams: number;
   packagingWeightGrams: number;
   totalParcelWeightGrams: number;
   billableWeightGrams: number;
   ratePerKg: number;
+  billingMethod: DeliveryBillingMethod;
   deliveryCharge: number;
-  billingIncrement: "CEIL_KG" | "PROPORTIONAL";
-  destinationPincode?: string;
+  deliveryChargePaise: number;
+  /** false while billing increment / packaging allowance are unapproved development settings */
+  rulesApproved: boolean;
+  notice: string;
 }
-

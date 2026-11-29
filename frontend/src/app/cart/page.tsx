@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useCart } from "@/hooks/useCart";
 import { CartItemRow } from "@/components/cart/CartItemRow";
@@ -9,28 +9,10 @@ import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { ShoppingBag, ArrowRight, ShieldCheck, AlertCircle, Info } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand";
+import { formatINR } from "@/lib/money";
 
 export default function CartPage() {
   const { items, subtotal, isMinOrderMet, amountNeededForMinOrder, minOrderMerchandiseSubtotal } = useCart();
-  const [couponCode, setCouponCode] = useState("");
-  const [discount, setDiscount] = useState(0);
-  const [couponMessage, setCouponMessage] = useState<string | null>(null);
-
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couponCode) return;
-
-    if (couponCode.toUpperCase() === "STUDIO10") {
-      const discountVal = Math.round(subtotal * 0.1);
-      setDiscount(discountVal);
-      setCouponMessage("Promotional code 'STUDIO10' applied (10% Off)");
-    } else {
-      setDiscount(0);
-      setCouponMessage("Code not applicable to current merchandise.");
-    }
-  };
-
-  const finalTotal = Math.max(0, subtotal - discount);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -97,45 +79,12 @@ export default function CartPage() {
               </div>
             )}
 
-            {/* Coupon Code Input */}
-            <form onSubmit={handleApplyCoupon} className="space-y-1.5">
-              <label htmlFor="coupon" className="text-xs font-semibold uppercase tracking-wider text-espresso block">
-                Promo Code
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="coupon"
-                  type="text"
-                  placeholder="e.g. STUDIO10"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  className="flex-1 bg-ivory border border-blush rounded px-3 py-2 text-xs uppercase focus-ring"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-2 bg-espresso text-white rounded text-xs font-semibold hover:bg-espresso-light transition-colors"
-                >
-                  Apply
-                </button>
-              </div>
-              {couponMessage && (
-                <p className="text-xs text-rose font-medium mt-1">{couponMessage}</p>
-              )}
-            </form>
-
             {/* Breakdown */}
             <div className="space-y-2.5 text-xs text-espresso/80 pt-2 border-t border-blush/60">
               <div className="flex justify-between">
                 <span>Merchandise Subtotal</span>
-                <span className="font-bold text-espresso">₹{subtotal}</span>
+                <span className="font-bold text-espresso">{formatINR(subtotal)}</span>
               </div>
-
-              {discount > 0 && (
-                <div className="flex justify-between text-rose font-medium">
-                  <span>Discount</span>
-                  <span>-₹{discount}</span>
-                </div>
-              )}
 
               <div className="flex justify-between items-center text-xs">
                 <span>Delivery charges</span>
@@ -143,8 +92,8 @@ export default function CartPage() {
               </div>
 
               <div className="flex justify-between text-base font-bold text-espresso border-t border-blush/60 pt-3">
-                <span>Estimated Subtotal</span>
-                <span className="font-serif text-xl">₹{finalTotal}</span>
+                <span>Merchandise Subtotal</span>
+                <span className="font-serif text-xl">{formatINR(subtotal)}</span>
               </div>
               <p className="text-[11px] text-espresso/50 flex items-center gap-1">
                 <Info className="w-3 h-3 text-espresso/40 flex-shrink-0" />

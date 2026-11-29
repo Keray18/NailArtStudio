@@ -108,16 +108,24 @@ the-nail-lounge/
 
 ---
 
-## 4. Engineering Roadmap Status
+## 4. Current Status (Final Sprint Completed — 28 Nov 2026)
 
-- [x] **Phase 0: Blueprint & Remediation** (Completed & Audited)
-- [x] **Phase 1: UX & Visual Design Prototype** (Completed & Approved)
-- [x] **Phase 2: Technical Foundation & Database Activation** (Completed & Verified)
-- [x] **Phase 3: Backend Catalogue, Inventory Read Models, Search & Media Foundation** (Completed & Verified)
-- [x] **Phase 4: Production Storefront API Integration** (Completed & Verified)
-- [ ] **Phase 5: Merchant CMS & Authentication** (Next Milestone)
-- [ ] **Phase 6: Cart Engine, Stock Reservations & Guest Checkout**
-- [ ] **Phase 7: Payment Gateway Integration & Go-Live**
+**Classification: `READY FOR PRIVATE DEMONSTRATION & FINAL LAUNCH CHECKLIST`** — see [docs/FINAL_IMPLEMENTATION_REPORT.md](docs/FINAL_IMPLEMENTATION_REPORT.md).
+
+- **Full-Stack Admin Dashboard**: Live at `/admin/*` in Next.js App Router with dedicated isolated backoffice layout (customer header/footer excluded).
+- **Single-Admin Authentication**: Enforced via `AdminAccount` and `AdminSession` with bcrypt hashing, HttpOnly cookies, CSRF protection, rate limiting, and CLI provisioning.
+- **Backoffice Modules**:
+  - **Overview**: Real-time business metrics (new orders, awaiting verification, awaiting dispatch, active products, stock attention, verified revenue).
+  - **Orders**: Status filtering, customer contact info, delivery address, ordered items breakdown, UTR copy, one-click payment verification, courier tracking assignment, cancellation with stock release.
+  - **Products**: Full CRUD, image upload with magic-byte validation, variant generator (SKUs, weights, prices), publish toggle, safe archiving.
+  - **Inventory**: Physical stock vs reserved stock vs ATS (available-to-sell), threshold alerts, stock adjustment modal preventing reduction below active reservations, immutable audit history log (`inventory_adjustments`).
+  - **Discounts & Pricing**: Percentage discounts (% off) or fixed sale prices (₹) per variant with authoritative server calculation and live customer price preview.
+  - **Store Settings & Merchant QR**: Store ordering mode (LIVE / TEST / DISABLED), minimum merchandise order (₹999), delivery billing (₹60/kg), studio support info, and Payment QR image upload with password re-auth and server-side QR decode validation (`jsqr`).
+- **Customer Storefront Remediation**:
+  - Strictly manual UPI QR payment only; Cash on Delivery (COD) completely removed.
+  - Authoritative ₹999 minimum merchandise order threshold enforced on discounted effective prices.
+  - Delivery charge calculations (₹60/kg) with retry button on quote errors and zero silent fallbacks.
+  - Order confirmation screen displays verified UPI QR, VPA copy button, UTR reference submission, and persistent token-protected status lifecycle.
 
 ---
 
@@ -130,15 +138,22 @@ npm --prefix frontend install
 npm --prefix backend install
 
 # Apply database migrations
-npm run prisma:migrate
+cd backend; npx prisma migrate dev; cd ..
 
 # Seed development catalogue (36 products, 5 categories, 4 collections)
 npm run seed:backend
+
+# Provision / reset single-operator administrator account
+npm --prefix backend run admin:provision
+# Or via CLI arguments:
+npm --prefix backend run admin:provision -- --user admin --password "NailLoungeAdmin2026!"
 ```
 
 ### 5.2 Running the Applications
 ```powershell
-# Run Next.js frontend prototype (http://localhost:3000)
+# Run Next.js frontend (http://localhost:3000)
+# Storefront: http://localhost:3000
+# Admin Backoffice: http://localhost:3000/admin
 npm run dev:frontend
 
 # Run Express backend REST API (http://localhost:4000)
@@ -147,17 +162,17 @@ npm run dev:backend
 
 ### 5.3 Quality Assurance & Verification
 ```powershell
-# Run backend test suite (Vitest)
-npm run test:backend
+# Run backend test suite (Vitest — 14 test files, 166 passing tests)
+npm --prefix backend test
+
+# Run frontend test suite (Vitest — 4 test files, 27 passing tests)
+npm --prefix frontend test
 
 # Check TypeScript types across both codebases
-npm run type-check:frontend
-npm run type-check:backend
+npm --prefix backend run type-check
+npm --prefix frontend run type-check
 
 # Build production bundles
-npm run build:frontend
-npm run build:backend
-
-# Validate Prisma database schema
-npm run prisma:validate
+npm --prefix backend run build
+npm --prefix frontend run build
 ```

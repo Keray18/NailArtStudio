@@ -137,9 +137,10 @@ describe("Middleware Infrastructure", () => {
         .get("/api/v1/health")
         .set("Origin", "http://malicious-website.com");
 
-      // Express cors middleware returns 500 or CORS error when origin is rejected
-      expect(res.status).toBe(500);
-      expect(res.body.error.message).toContain("CORS error");
+      // Non-allowlisted origins are refused with an explicit 403 (previously surfaced as a generic 500)
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe("CORS_ORIGIN_DENIED");
+      expect(res.headers["access-control-allow-origin"]).toBeUndefined();
     });
 
     it("should allow requests from configured frontend origin", async () => {

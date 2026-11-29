@@ -24,6 +24,7 @@ enum OrderStatus {
   DELIVERED
   CANCELLED
   REFUNDED
+  EXPIRED
 }
 
 enum PaymentStatus {
@@ -84,6 +85,7 @@ model Product {
   isFeatured       Boolean  @default(false)
   isActive         Boolean  @default(true)
   isPublished      Boolean  @default(false)
+  isArchived       Boolean  @default(false)
   weightGrams      Int?     @default(40)
   packageContents  String?  @db.Text
   applicationGuide String?  @db.Text
@@ -163,17 +165,23 @@ model ProductVariant {
   compareAtPrice Decimal? @db.Decimal(10, 2)
   isAvailable    Boolean  @default(true)
   isPublished    Boolean  @default(false)
-  weightGrams    Int?     @default(40)
+  isArchived     Boolean  @default(false)
+  // Authoritative parcel weight in grams (positive integer). NULL = not measured: delivery cannot be quoted.
+  weightGrams    Int?
+  // Discount configuration: 'PERCENTAGE' | 'FIXED_PRICE' | null
+  discountType   String?  @db.VarChar(20)
+  discountValue  Decimal? @db.Decimal(10, 2)
   sortOrder      Int      @default(0)
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime @updatedAt @db.Timestamptz(6)
 
   // Relationships
-  product      Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
-  inventory    ProductInventory?
-  optionValues VariantOptionValue[]
-  cartItems    CartItem[]
-  orderItems   OrderItem[]
+  product              Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory            ProductInventory?
+  optionValues         VariantOptionValue[]
+  cartItems            CartItem[]
+  orderItems           OrderItem[]
+  inventoryAdjustments InventoryAdjustment[]
 
   @@index([productId])
   @@index([sku])
@@ -366,6 +374,16 @@ model Order {
   trackingNumber          String?       @db.VarChar(100)
   courierPartner          String?       @db.VarChar(100)
   expiresAt               DateTime?     @db.Timestamptz(6)
+  // Stock lifecycle for this order: RESERVED -> ALLOCATED (deducted) | RELEASED (reservation freed) ; ALLOCATED -> RESTOCKED
+  inventoryState          String        @default("RESERVED") @db.VarChar(20)
+  // SHA-256 of the canonical checkout payload bound to idempotencyKey
+  idempotencyFingerprint  String?       @db.VarChar(64)
+  isTestOrder             Boolean       @default(false)
+  cancellationReason      String?       @db.VarChar(300)
+  // Payment QR snapshot bound to this order
+  paymentQrVersion         Int?
+  paymentQrPayloadSnapshot String?       @db.Text
+  paymentQrUrlSnapshot     String?       @db.VarChar(500)
   createdAt               DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(6)
 
@@ -379,6 +397,7 @@ model Order {
   @@index([status])
   @@index([paymentStatus])
   @@index([createdAt])
+  @@index([status, inventoryState, expiresAt])
   @@map("orders")
 }
 
@@ -403,4 +422,102 @@ model OrderItem {
   @@index([orderId])
   @@index([variantId])
   @@map("order_items")
+}
+
+// ------------------------------------------------------------------------------
+// Administration, Store Settings & Security Models
+// ------------------------------------------------------------------------------
+
+model AdminAccount {
+  id           String    @id @default(uuid()) @db.Uuid
+  username     String    @unique @db.VarChar(50)
+  passwordHash String    @db.VarChar(255)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime? @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(6)
+
+  // Relationships
+  sessions             AdminSession[]
+  qrAuditLogs          PaymentQrAuditLog[]
+  inventoryAdjustments InventoryAdjustment[]
+
+  @@map("admin_accounts")
+}
+
+model AdminSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  adminId   String   @db.Uuid
+  tokenHash String   @unique @db.VarChar(64) // SHA-256 hash of opaque token
+  expiresAt DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relationships
+  admin AdminAccount @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model StoreSettings {
+  id                          String    @id @default("default") @db.VarChar(20)
+  merchantUpiVpa              String?   @db.VarChar(100)
+  merchantUpiName             String?   @db.VarChar(150)
+  paymentQrImageUrl           String?   @db.VarChar(500)
+  paymentQrPayload            String?   @db.Text
+  paymentQrVersion            Int       @default(1)
+  paymentQrUpdatedAt          DateTime? @db.Timestamptz(6)
+  supportEmail                String?   @db.VarChar(255)
+  supportPhone                String?   @db.VarChar(50)
+  supportWhatsapp             String?   @db.VarChar(50)
+  orderMode                   String    @default("DISABLED") @db.VarChar(20)
+  minOrderMerchandiseSubtotal  Decimal   @default(999.00) @db.Decimal(10, 2)
+  deliveryRatePerKg           Decimal   @default(60.00) @db.Decimal(10, 2)
+  deliveryBillingMethod       String    @default("CEIL_KG") @db.VarChar(20)
+  packagingWeightGrams        Int       @default(100)
+  deliveryRulesApproved       Boolean   @default(false)
+  reservationMinutes          Int       @default(120)
+  createdAt                   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt                   DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@map("store_settings")
+}
+
+model PaymentQrAuditLog {
+  id                String   @id @default(uuid()) @db.Uuid
+  adminId           String   @db.Uuid
+  previousPayload   String?  @db.Text
+  newPayload        String   @db.Text
+  previousImageUrl  String?  @db.VarChar(500)
+  newImageUrl       String   @db.VarChar(500)
+  version           Int
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relationships
+  admin AdminAccount @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId])
+  @@index([createdAt])
+  @@map("payment_qr_audit_logs")
+}
+
+model InventoryAdjustment {
+  id               String   @id @default(uuid()) @db.Uuid
+  variantId        String   @db.Uuid
+  adminId          String   @db.Uuid
+  previousQuantity Int
+  newQuantity      Int
+  reason           String   @db.VarChar(255)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relationships
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  admin   AdminAccount   @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([variantId])
+  @@index([adminId])
+  @@index([createdAt])
+  @@map("inventory_adjustments")
 }

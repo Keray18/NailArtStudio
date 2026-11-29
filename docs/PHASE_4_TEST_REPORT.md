@@ -1,3 +1,5 @@
+> **SUPERSEDED (28 Nov 2026).** This document predates the transactional remediation and contains claims that were found to be inaccurate. Current status: [FINAL_IMPLEMENTATION_REPORT.md](FINAL_IMPLEMENTATION_REPORT.md); merchant inputs: [FINAL_MERCHANT_INPUTS.md](FINAL_MERCHANT_INPUTS.md).
+
 # The Nail Lounge — Phase 4 Storefront Integration Test Report
 
 **Execution Date:** 2026-11-07  

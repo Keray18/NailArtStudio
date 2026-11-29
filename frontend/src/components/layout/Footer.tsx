@@ -20,17 +20,19 @@ export const Footer: React.FC = () => {
               <Sparkles className="w-4 h-4 text-champagne" />
               <span>Founding Studio: {BRAND_CONFIG.location}</span>
             </div>
-            <div className="pt-2">
-              <a
-                href={BRAND_CONFIG.socialHandles.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-xs font-medium text-ivory transition-colors"
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-champagne" />
-                <span>WhatsApp Studio Support</span>
-              </a>
-            </div>
+            {BRAND_CONFIG.whatsappUrl && (
+              <div className="pt-2">
+                <a
+                  href={BRAND_CONFIG.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-xs font-medium text-ivory transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-champagne" />
+                  <span>WhatsApp Studio Support</span>
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Shop Column */}
@@ -146,10 +148,10 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-espresso-light flex flex-col sm:flex-row items-center justify-between text-xs text-ivory/50 gap-4">
           <p>
-            &copy; {new Date().getFullYear()} {BRAND_CONFIG.name}. All rights reserved. Realistic development prototype.
+            &copy; {new Date().getFullYear()} {BRAND_CONFIG.name}. All rights reserved.
           </p>
           <p className="text-[11px] text-ivory/40">
-            Compliant with Indian Consumer Protection (E-Commerce) Rules &bull; Abohar, Punjab 152116
+            Abohar, Punjab, India
           </p>
         </div>
       </div>
