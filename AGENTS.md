@@ -128,3 +128,37 @@ This document tracks engineering decisions, architecture state, module changes, 
   - Frontend Type-Check: Passed (Exit code 0).
   - Frontend Test Suite: 4 test files passed, 27 tests passed.
   - Frontend Production Build: Passed (Exit code 0; 22 routes compiled).
+
+### Block 9: Deployed Admin Session & Same-Origin Proxy Fix (2026-11-29)
+- **Root Cause Analysis:**
+  - Client-side code in `frontend/src/services/adminService.ts` and `frontend/src/services/apiClient.ts` resolved API endpoints from `process.env.NEXT_PUBLIC_API_URL` (`https://nail-art-studio-seven.vercel.app/api/v1`), hardcoding direct cross-origin calls in browser bundles.
+  - Cross-site fetch calls from `nail-art-studio-5qxx.vercel.app` to `nail-art-studio-seven.vercel.app` triggered CORS preflights and failed third-party cookie restrictions across modern browsers because both domains are separate subdomains under the Public Suffix List (`.vercel.app`).
+  - Next.js rewrite in `next.config.ts` had a circular rewrite vulnerability if `NEXT_PUBLIC_API_URL` was relative, rewriting `/api/v1/:path*` to `""/api/v1/:path*`.
+  - In `frontend/src/app/admin/login/page.tsx`, `login` immediately triggered `router.replace("/admin")` without verifying that the session cookie was established and valid. In `frontend/src/app/admin/layout.tsx`, the subsequent session check failed with 401, immediately redirecting back to `/admin/login`, creating a silent reload/redirect loop.
+  - Sub-route navigation in `AdminLayout` re-triggered full-screen re-authentication due to `pathname` dependency in `useEffect`.
+- **Work & Code Changes:**
+  - **Enforced Same-Origin Browser API Requests:**
+    - Updated `frontend/src/services/adminService.ts` and `frontend/src/services/apiClient.ts`: When `typeof window !== "undefined"` (in the browser), requests unconditionally target relative `/api/v1` via `new URL(normalizedPath, window.location.origin)`. Environment variables cannot silently override this in client bundles.
+    - Updated `frontend/next.config.ts`: Safeguarded rewrite destination to always fallback to `https://nail-art-studio-seven.vercel.app` so relative `NEXT_PUBLIC_API_URL` can never cause circular proxy loops.
+  - **Repaired Session Cookie & CSRF Architecture:**
+    - Updated `backend/src/modules/admin/auth/adminAuth.controller.ts`: Configured `SameSite=Lax`, `Secure: isProd`, `Path=/`, and omitted `Domain` attribute so cookies are strictly host-scoped to the frontend proxy origin.
+    - Added in-memory fallback CSRF token synchronization in `adminService.ts` alongside cookie extraction.
+  - **Repaired Frontend Authentication Lifecycle:**
+    - In `frontend/src/app/admin/login/page.tsx`: After `adminService.login()`, the page performs authoritative `adminService.getSession()` verification before navigating to `/admin`. Added automatic redirect to `/admin` if the administrator is already authenticated.
+    - In `frontend/src/app/admin/layout.tsx`: Removed `pathname` from `useEffect` dependencies so navigating between admin tabs (`/admin/orders`, `/admin/products`, `/admin/inventory`, `/admin/settings`) retains state without re-triggering loading spinners or redirect race conditions.
+  - **Updated Environment Configurations:**
+    - `frontend/.env.production`: Configured `NEXT_PUBLIC_API_URL=/api/v1` and `BACKEND_INTERNAL_URL=https://nail-art-studio-seven.vercel.app`.
+- **Affected Modules:**
+  - `frontend/src/services/adminService.ts`
+  - `frontend/src/services/apiClient.ts`
+  - `frontend/next.config.ts`
+  - `frontend/src/app/admin/login/page.tsx`
+  - `frontend/src/app/admin/layout.tsx`
+  - `backend/src/modules/admin/auth/adminAuth.controller.ts`
+  - `frontend/.env.production`
+- **Verification Results:**
+  - Backend Type-Check: Passed (Exit code 0).
+  - Backend Test Suite: 14 test files passed, 166 tests passed.
+  - Frontend Type-Check: Passed (Exit code 0).
+  - Frontend Test Suite: 4 test files passed, 27 tests passed.
+  - Frontend Production Build: Passed (Exit code 0; 22 routes compiled cleanly).
