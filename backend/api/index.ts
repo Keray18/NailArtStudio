@@ -22,6 +22,14 @@ try {
 
 export default function handler(req: any, res: any) {
   if (initError) {
+    const origin = req.headers?.origin || "*";
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Request-Id,X-Admin-CSRF,x-admin-csrf");
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
     return res.status(500).json({
       success: false,
       error: "SERVER_INITIALIZATION_ERROR",

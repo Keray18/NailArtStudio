@@ -6,8 +6,15 @@ import crypto from "crypto";
 import { AppError } from "../../../utils/appError";
 import { sendSuccess } from "../../../utils/apiResponse";
 
-const mediaDir = path.resolve(process.cwd(), "uploads", "media");
-fs.mkdirSync(mediaDir, { recursive: true });
+const mediaDir = process.env.VERCEL
+  ? path.join("/tmp", "uploads", "media")
+  : path.resolve(process.cwd(), "uploads", "media");
+
+try {
+  fs.mkdirSync(mediaDir, { recursive: true });
+} catch {
+  // Gracefully ignore filesystem errors in read-only environments
+}
 
 const storage = multer.memoryStorage();
 const upload = multer({

@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import path from "path";
+import fs from "fs";
 import { env } from "./config/env";
 import { requestIdMiddleware } from "./middleware/requestId.middleware";
 import { globalRateLimiter } from "./middleware/rateLimit.middleware";
@@ -69,7 +70,15 @@ export function createApp(): Application {
   app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
   // 7. Static file serving for uploads
-  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+  const uploadsDir = process.env.VERCEL
+    ? path.join("/tmp", "uploads")
+    : path.resolve(process.cwd(), "uploads");
+  try {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  } catch {
+    // Ignore in read-only environment
+  }
+  app.use("/uploads", express.static(uploadsDir));
 
   // 6. Request Logging Middleware
   app.use((req: Request, res: Response, next: NextFunction) => {

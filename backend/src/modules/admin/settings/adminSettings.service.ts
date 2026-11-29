@@ -150,8 +150,14 @@ export class AdminSettingsService {
     }
 
     // 3. Save QR image to persistent uploads
-    const qrDir = path.resolve(process.cwd(), "uploads", "qr");
-    fs.mkdirSync(qrDir, { recursive: true });
+    const qrDir = process.env.VERCEL
+      ? path.join("/tmp", "uploads", "qr")
+      : path.resolve(process.cwd(), "uploads", "qr");
+    try {
+      fs.mkdirSync(qrDir, { recursive: true });
+    } catch {
+      // Gracefully ignore filesystem errors in read-only environments
+    }
 
     const current = await this.getSettings();
     const newVersion = current.paymentQrVersion + 1;
