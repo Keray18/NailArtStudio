@@ -97,3 +97,34 @@ This document tracks engineering decisions, architecture state, module changes, 
 - **Frontend Test Suite:** `npm --prefix frontend test` (4 test files passed, 27 tests passed).
 - **Frontend Production Build:** `npm --prefix frontend run build` (Exit code 0; 22 routes compiled).
 - **Backend Production Build:** `npm --prefix backend run build` (Exit code 0).
+
+### Block 8: Temporary Client Demonstration Deployment Fix (2026-11-29)
+- **Work:** 
+  - Diagnosed and resolved deployed backend database connectivity failure (`Can't reach database server at localhost:5432`). Added automated cloud database URL fallback detection in `backend/src/config/env.ts` and `backend/api/index.ts` so `localhost` is never selected on hosted Vercel environments. Passed authoritative datasource configuration to `PrismaClient`.
+  - Resolved serverless filesystem crash on Vercel by isolating media and QR uploads to `/tmp/uploads` with safe error boundaries in `adminMedia.controller.ts`, `adminSettings.service.ts`, and `app.ts`.
+  - Configured same-origin Next.js rewrites (`/api/v1/:path*` -> `${backend}/api/v1/:path*`) in `frontend/next.config.ts` to eliminate cross-subdomain third-party cookie restrictions in modern browsers.
+  - Updated admin session and CSRF cookie policy to `SameSite=None; Secure` in production to support direct cross-origin and same-origin proxy scenarios.
+  - Created and executed `backend/prisma/seedDemo.ts` on the hosted PostgreSQL database (`db.prisma.io:5432`), successfully populating 39 products, 48 variants with weights, 48 inventory records, 41 images, 5 categories, 4 collections, and demonstration `StoreSettings` in `TEST` mode.
+  - Provisioned demonstration single-admin account (`admin` / `NailLoungeDemo2026!`).
+  - Hardened error handling in `health.controller.ts` (removed Prisma stack traces and internal host leaks) and enhanced `frontend/src/app/shop/page.tsx` with user-friendly error state distinguishing connection failures from empty search results.
+- **Affected Modules:**
+  - `backend/src/config/env.ts`
+  - `backend/src/lib/prisma.ts`
+  - `backend/api/index.ts`
+  - `backend/src/modules/admin/media/adminMedia.controller.ts`
+  - `backend/src/modules/admin/settings/adminSettings.service.ts`
+  - `backend/src/modules/admin/auth/adminAuth.controller.ts`
+  - `backend/src/modules/health/health.controller.ts`
+  - `backend/prisma/seedDemo.ts`
+  - `frontend/next.config.ts`
+  - `frontend/src/services/adminService.ts`
+  - `frontend/src/services/apiClient.ts`
+  - `frontend/src/components/catalog/ProductGrid.tsx`
+  - `frontend/src/app/shop/page.tsx`
+  - `frontend/.env.production`
+- **Verification Results:**
+  - Backend Type-Check: Passed (Exit code 0).
+  - Backend Test Suite: 14 test files passed, 166 tests passed.
+  - Frontend Type-Check: Passed (Exit code 0).
+  - Frontend Test Suite: 4 test files passed, 27 tests passed.
+  - Frontend Production Build: Passed (Exit code 0; 22 routes compiled).

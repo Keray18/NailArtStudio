@@ -11,6 +11,11 @@ function createPrismaClient(): PrismaClient {
   const isDev = env.NODE_ENV === "development";
 
   const client = new PrismaClient({
+    datasources: {
+      db: {
+        url: env.DATABASE_URL,
+      },
+    },
     log: isDev
       ? [
           { emit: "event", level: "query" },

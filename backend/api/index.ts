@@ -1,12 +1,20 @@
+function isLocalhostDb(url?: string): boolean {
+  if (!url) return true;
+  return url.includes("localhost") || url.includes("127.0.0.1");
+}
+
 // Fallback database URL mapping for Vercel Serverless Function
-if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL =
-    process.env.POSTGRES_PRISMA_URL ||
-    process.env.POSTGRES_PRISMA_DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.POSTGRES_DATABASE_URL ||
-    process.env.STORAGE_URL ||
-    process.env.DATABASE_URL_UNPOOLED;
+const cloudDbUrl =
+  process.env.POSTGRES_PRISMA_DATABASE_URL ||
+  process.env.POSTGRES_PRISMA_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.POSTGRES_DATABASE_URL ||
+  process.env.STORAGE_URL;
+
+if (cloudDbUrl && isLocalhostDb(process.env.DATABASE_URL)) {
+  process.env.DATABASE_URL = cloudDbUrl;
+} else if (!process.env.DATABASE_URL && process.env.DATABASE_URL_UNPOOLED) {
+  process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
 }
 
 let app: any = null;

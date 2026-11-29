@@ -70,7 +70,9 @@ export class ApiClient {
 
   private buildUrl(path: string, params?: Record<string, string | number | boolean | undefined>): string {
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    const url = new URL(`${this.baseUrl}${cleanPath}`);
+    const url = this.baseUrl.startsWith("http://") || this.baseUrl.startsWith("https://")
+      ? new URL(`${this.baseUrl}${cleanPath}`)
+      : new URL(`${this.baseUrl}${cleanPath}`, typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
 
     if (params) {
       Object.entries(params).forEach(([key, val]) => {

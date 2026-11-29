@@ -22,7 +22,9 @@ async function adminFetch<T>(
 ): Promise<T> {
   const { params, headers, ...customConfig } = options;
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${API_BASE_URL}${cleanPath}`);
+  const url = API_BASE_URL.startsWith("http://") || API_BASE_URL.startsWith("https://")
+    ? new URL(`${API_BASE_URL}${cleanPath}`)
+    : new URL(`${API_BASE_URL}${cleanPath}`, typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
 
   if (params) {
     Object.entries(params).forEach(([key, val]) => {

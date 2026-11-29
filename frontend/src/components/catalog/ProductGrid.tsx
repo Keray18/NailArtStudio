@@ -9,17 +9,21 @@ import Link from "next/link";
 export interface ProductGridProps {
   products: Product[];
   isLoading?: boolean;
+  error?: string | null;
   emptyTitle?: string;
   emptySubtitle?: string;
   onClearFilters?: () => void;
+  onRetry?: () => void;
 }
 
 export const ProductGrid: React.FC<ProductGridProps> = ({
   products,
   isLoading = false,
+  error = null,
   emptyTitle = "No matching styles found",
   emptySubtitle = "Try adjusting your filters or search query to explore other handcrafted sets.",
   onClearFilters,
+  onRetry,
 }) => {
   if (isLoading) {
     return (
@@ -34,6 +38,24 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
             </div>
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-xl border border-status-error/30 p-8 sm:p-12 text-center max-w-xl mx-auto my-8">
+        <h3 className="font-serif text-xl sm:text-2xl font-semibold text-espresso mb-2">
+          Unable to Load Catalogue
+        </h3>
+        <p className="text-sm text-espresso/70 leading-relaxed mb-6">
+          {error}
+        </p>
+        {onRetry && (
+          <Button variant="primary" size="sm" onClick={onRetry}>
+            Try Again
+          </Button>
+        )}
       </div>
     );
   }

@@ -5,15 +5,25 @@ import path from "path";
 // Load .env from current working directory or backend root
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
+function isLocalhostDb(url?: string): boolean {
+  if (!url) return true;
+  return url.includes("localhost") || url.includes("127.0.0.1");
+}
+
 // Support Vercel Postgres / Neon default environment variable names
-if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL =
-    process.env.POSTGRES_PRISMA_URL ||
-    process.env.POSTGRES_PRISMA_DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.POSTGRES_DATABASE_URL ||
-    process.env.STORAGE_URL ||
-    process.env.DATABASE_URL_UNPOOLED;
+const cloudDbUrl =
+  process.env.POSTGRES_PRISMA_DATABASE_URL ||
+  process.env.POSTGRES_PRISMA_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.POSTGRES_DATABASE_URL ||
+  process.env.STORAGE_URL;
+
+if ((process.env.VERCEL === "1" || process.env.NODE_ENV === "production") && cloudDbUrl && isLocalhostDb(process.env.DATABASE_URL)) {
+  process.env.DATABASE_URL = cloudDbUrl;
+} else if (!process.env.DATABASE_URL && cloudDbUrl) {
+  process.env.DATABASE_URL = cloudDbUrl;
+} else if (!process.env.DATABASE_URL && process.env.DATABASE_URL_UNPOOLED) {
+  process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
 }
 
 /**
@@ -159,8 +169,12 @@ export function validateEnv(customEnv?: Record<string, string | undefined>): Env
   const target = customEnv ? { ...customEnv } : { ...process.env };
 
   const effectiveNodeEnv = target.NODE_ENV ?? process.env.NODE_ENV;
-  // If in test mode and DATABASE_URL is missing, provide test fallback
-  if (effectiveNodeEnv === "test" && !target.DATABASE_URL) {
+  const isHosted = process.env.VERCEL === "1" || effectiveNodeEnv === "production";
+  if (isHosted && cloudDbUrl && isLocalhostDb(target.DATABASE_URL)) {
+    target.DATABASE_URL = cloudDbUrl;
+  }
+  // If in test mode and DATABASE_URL is missing, provide test fallback (local tests only)
+  if (!process.env.VERCEL && effectiveNodeEnv === "test" && !target.DATABASE_URL) {
     target.DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/the_nail_lounge_test?schema=public";
   }
 

@@ -19,6 +19,24 @@ const nextConfig: NextConfig = {
       { source: "/checkout", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
+  async rewrites() {
+    const rawBackendUrl =
+      process.env.BACKEND_INTERNAL_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      "https://nail-art-studio-seven.vercel.app/api/v1";
+
+    const backendOrigin = rawBackendUrl
+      .trim()
+      .replace(/\/+$/, "")
+      .replace(/\/api\/v1$/, "");
+
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -26,17 +26,12 @@ export class HealthController {
     const dbHealth = await checkDatabaseHealth(3000);
 
     if (!dbHealth.isConnected) {
-      // Never expose full connection strings or internal credentials
-      let sanitizedMessage = "Database ping failed or timed out";
-      if (dbHealth.error) {
-        // Strip out connection strings if present
-        sanitizedMessage = dbHealth.error
-          .replace(/postgresql:\/\/[^@]+@[^\s/]+/gi, "postgresql://[REDACTED]")
-          .split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .join(" ");
-      }
+      const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+      const message = isProd
+        ? "Database service is temporarily unavailable."
+        : dbHealth.error
+          ? dbHealth.error.replace(/postgresql:\/\/[^@]+@[^\s/]+/gi, "postgresql://[REDACTED]")
+          : "Database ping failed or timed out";
 
       return sendError(
         res,
@@ -46,7 +41,7 @@ export class HealthController {
         [
           {
             field: "database",
-            message: sanitizedMessage,
+            message,
           },
         ]
       );

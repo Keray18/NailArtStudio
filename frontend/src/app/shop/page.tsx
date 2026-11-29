@@ -45,6 +45,8 @@ function ShopContent() {
   const [filters, setFilters] = useState<ProductFilters>(parseFiltersFromParams);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   // Sync internal state when URL search params change (e.g., browser back/forward)
@@ -82,22 +84,25 @@ function ShopContent() {
     });
   };
 
-  // Fetch products whenever filters change
+  // Fetch products whenever filters change or retry triggered
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
+    setError(null);
 
     catalogueService
       .getProducts(filters)
       .then((data) => {
         if (isMounted) {
           setProducts(data);
+          setError(null);
           setIsLoading(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (isMounted) {
           setProducts([]);
+          setError(err?.message || "Failed to load products from studio. Please check connection.");
           setIsLoading(false);
         }
       });
@@ -105,7 +110,7 @@ function ShopContent() {
     return () => {
       isMounted = false;
     };
-  }, [filters]);
+  }, [filters, retryCount]);
 
   const handleResetFilters = () => {
     handleFilterChange({ sortBy: "featured" });
@@ -244,6 +249,8 @@ function ShopContent() {
           <ProductGrid
             products={products}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => setRetryCount((c) => c + 1)}
             onClearFilters={handleResetFilters}
           />
         </div>

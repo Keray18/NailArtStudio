@@ -19,10 +19,11 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
     const result = await adminAuthService.login(username, password, ip);
 
     const isProd = env.NODE_ENV === "production";
+    const sameSiteMode: "none" | "lax" = isProd ? "none" : "lax";
     res.cookie("tnl_admin_session", result.sessionToken, {
       httpOnly: true,
       secure: isProd,
-      sameSite: "lax",
+      sameSite: sameSiteMode,
       path: "/",
       expires: result.expiresAt,
     });
@@ -30,7 +31,7 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
     res.cookie("tnl_admin_csrf", result.csrfToken, {
       httpOnly: false,
       secure: isProd,
-      sameSite: "lax",
+      sameSite: sameSiteMode,
       path: "/",
       expires: result.expiresAt,
     });
@@ -46,8 +47,10 @@ export async function adminLogout(req: Request, res: Response, next: NextFunctio
     const token = req.cookies?.tnl_admin_session || req.headers.authorization?.replace(/^bearer\s+/i, "");
     await adminAuthService.logout(token);
 
-    res.clearCookie("tnl_admin_session", { path: "/" });
-    res.clearCookie("tnl_admin_csrf", { path: "/" });
+    const isProd = env.NODE_ENV === "production";
+    const sameSiteMode: "none" | "lax" = isProd ? "none" : "lax";
+    res.clearCookie("tnl_admin_session", { path: "/", secure: isProd, sameSite: sameSiteMode });
+    res.clearCookie("tnl_admin_csrf", { path: "/", secure: isProd, sameSite: sameSiteMode });
 
     sendSuccess(res, { message: "Logged out successfully." }, 200);
   } catch (err) {
