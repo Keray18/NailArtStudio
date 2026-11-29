@@ -70,9 +70,19 @@ export class ApiClient {
 
   private buildUrl(path: string, params?: Record<string, string | number | boolean | undefined>): string {
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    const url = this.baseUrl.startsWith("http://") || this.baseUrl.startsWith("https://")
-      ? new URL(`${this.baseUrl}${cleanPath}`)
-      : new URL(`${this.baseUrl}${cleanPath}`, typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+
+    let url: URL;
+    if (typeof window !== "undefined") {
+      // In the browser, strictly enforce same-origin path through Next.js rewrite (/api/v1/:path*)
+      const normalizedPath = cleanPath.startsWith("/api/v1") ? cleanPath : `/api/v1${cleanPath}`;
+      url = new URL(normalizedPath, window.location.origin);
+    } else {
+      // Server-side
+      const normalizedPath = cleanPath.startsWith("/api/v1") ? cleanPath.replace(/^\/api\/v1/, "") : cleanPath;
+      url = this.baseUrl.startsWith("http://") || this.baseUrl.startsWith("https://")
+        ? new URL(`${this.baseUrl}${normalizedPath}`)
+        : new URL(`${this.baseUrl}${cleanPath}`, "http://localhost:3000");
+    }
 
     if (params) {
       Object.entries(params).forEach(([key, val]) => {
@@ -95,6 +105,7 @@ export class ApiClient {
     try {
       const response = await fetch(url, {
         ...customConfig,
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",

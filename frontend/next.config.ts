@@ -20,10 +20,15 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    const rawBackendUrl =
+    let rawBackendUrl =
       process.env.BACKEND_INTERNAL_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      "https://nail-art-studio-seven.vercel.app/api/v1";
+      process.env.INTERNAL_BACKEND_URL ||
+      process.env.NEXT_PUBLIC_BACKEND_URL ||
+      "https://nail-art-studio-seven.vercel.app";
+
+    if (!rawBackendUrl.startsWith("http://") && !rawBackendUrl.startsWith("https://")) {
+      rawBackendUrl = "https://nail-art-studio-seven.vercel.app";
+    }
 
     const backendOrigin = rawBackendUrl
       .trim()

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, Lock, User, AlertCircle, ArrowRight } from "lucide-react";
 import { adminService } from "@/services/adminService";
@@ -11,7 +11,31 @@ export default function AdminLoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // If already authenticated with a valid session, navigate directly to /admin
+  useEffect(() => {
+    let isMounted = true;
+    adminService
+      .getSession()
+      .then((data) => {
+        if (isMounted && data?.admin) {
+          router.replace("/admin");
+        } else if (isMounted) {
+          setCheckingSession(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setCheckingSession(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,11 +48,25 @@ export default function AdminLoginPage() {
     setError(null);
 
     try {
-      await adminService.login(username.trim(), password);
+      // 1. Submit login request
+      const loginRes = await adminService.login(username.trim(), password);
+      if (!loginRes || !loginRes.admin) {
+        throw new Error("Invalid response received from authentication service.");
+      }
+
+      // 2. Validate session immediately via same-origin check before navigation
+      const sessionRes = await adminService.getSession();
+      if (!sessionRes || !sessionRes.admin) {
+        throw new Error("Session verification failed after authentication. Please try again.");
+      }
+
+      // 3. Navigate to backoffice overview
       router.replace("/admin");
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
         setError(err.message || "Invalid administrator credentials.");
+      } else if (err instanceof Error) {
+        setError(err.message);
       } else {
         setError("Unable to connect to admin authentication service.");
       }

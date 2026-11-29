@@ -1,16 +1,31 @@
 import { ApiClientError } from "./apiClient";
 
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
 function getApiBaseUrl(): string {
-  let base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").trim().replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    // In the browser: ALWAYS same-origin relative path /api/v1 through Next.js proxy
+    return "/api/v1";
+  }
+  let base = (
+    process.env.INTERNAL_BACKEND_URL ||
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    "https://nail-art-studio-seven.vercel.app"
+  ).trim().replace(/\/+$/, "");
+
   if (!base.endsWith("/api/v1")) {
     base = `${base}/api/v1`;
   }
   return base;
 }
 
-const API_BASE_URL = getApiBaseUrl();
-
 function getCsrfToken(): string | null {
+  if (inMemoryCsrfToken) return inMemoryCsrfToken;
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(/(?:^|;\s*)tnl_admin_csrf=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : null;
@@ -22,9 +37,18 @@ async function adminFetch<T>(
 ): Promise<T> {
   const { params, headers, ...customConfig } = options;
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  const url = API_BASE_URL.startsWith("http://") || API_BASE_URL.startsWith("https://")
-    ? new URL(`${API_BASE_URL}${cleanPath}`)
-    : new URL(`${API_BASE_URL}${cleanPath}`, typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+
+  let url: URL;
+  if (typeof window !== "undefined") {
+    // In the browser: strictly enforce same-origin path through Next.js rewrite (/api/v1/:path*)
+    const normalizedPath = cleanPath.startsWith("/api/v1") ? cleanPath : `/api/v1${cleanPath}`;
+    url = new URL(normalizedPath, window.location.origin);
+  } else {
+    // Server-side
+    const baseUrl = getApiBaseUrl();
+    const normalizedPath = cleanPath.startsWith("/api/v1") ? cleanPath.replace(/^\/api\/v1/, "") : cleanPath;
+    url = new URL(`${baseUrl}${normalizedPath}`);
+  }
 
   if (params) {
     Object.entries(params).forEach(([key, val]) => {
@@ -233,16 +257,24 @@ export interface StoreSettingsDTO {
 export const adminService = {
   // Auth
   async login(username: string, password: string): Promise<{ admin: AdminAccountDTO; csrfToken: string }> {
-    return adminFetch<{ admin: AdminAccountDTO; csrfToken: string }>("/admin/auth/login", {
+    const res = await adminFetch<{ admin: AdminAccountDTO; csrfToken: string }>("/admin/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
+    if (res?.csrfToken) {
+      inMemoryCsrfToken = res.csrfToken;
+    }
+    return res;
   },
 
   async logout(): Promise<void> {
-    return adminFetch<void>("/admin/auth/logout", {
-      method: "POST",
-    });
+    try {
+      await adminFetch<void>("/admin/auth/logout", {
+        method: "POST",
+      });
+    } finally {
+      inMemoryCsrfToken = null;
+    }
   },
 
   async getSession(): Promise<{ admin: AdminAccountDTO }> {
