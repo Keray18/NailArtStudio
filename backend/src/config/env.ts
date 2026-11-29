@@ -9,8 +9,10 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL =
     process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_PRISMA_DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_DATABASE_URL ||
+    process.env.STORAGE_URL ||
     process.env.DATABASE_URL_UNPOOLED;
 }
 

@@ -20,6 +20,7 @@ let cat: TestCatalogue;
 const envSnapshot = { ...env };
 
 beforeAll(async () => {
+  await prisma.storeSettings.deleteMany().catch(() => {});
   cat = await createTestCatalogue(SUITE);
 });
 
@@ -410,6 +411,7 @@ describe("Payment-method and ordering configuration", () => {
 
   it("exposes only enabled payment methods through the public store config", async () => {
     env.COD_ENABLED = false;
+    env.ORDER_MODE = "PRIVATE_TEST";
     const res = await request(app).get("/api/v1/store/config");
     expect(res.status).toBe(200);
     expect(res.body.data.paymentMethods).toEqual({ UPI_MANUAL: true, COD: false });

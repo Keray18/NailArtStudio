@@ -1,5 +1,33 @@
-import { createApp } from "../src/app";
+// Fallback database URL mapping for Vercel Serverless Function
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL =
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_PRISMA_DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_DATABASE_URL ||
+    process.env.STORAGE_URL ||
+    process.env.DATABASE_URL_UNPOOLED;
+}
 
-const app = createApp();
+let app: any = null;
+let initError: any = null;
 
-export default app;
+try {
+  const { createApp } = require("../src/app");
+  app = createApp();
+} catch (err: any) {
+  initError = err;
+  console.error("FATAL: Failed to initialize application in serverless handler:", err);
+}
+
+export default function handler(req: any, res: any) {
+  if (initError) {
+    return res.status(500).json({
+      success: false,
+      error: "SERVER_INITIALIZATION_ERROR",
+      message: initError.message || String(initError),
+      details: initError.stack ? initError.stack.split("\n").slice(0, 5) : undefined,
+    });
+  }
+  return app(req, res);
+}

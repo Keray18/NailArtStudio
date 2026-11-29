@@ -281,7 +281,7 @@ export async function runCatalogueImport() {
 
       console.log(`  ✓ Published real product: ${product.name} (${product.sku})`);
     }
-  });
+  }, { timeout: 60000, maxWait: 20000 });
 
   console.log(`\n🎉 COMMIT SUCCESSFUL! Real catalogue is now active in PostgreSQL.`);
   console.log(`Fictional products have been retired from the live storefront.\n`);

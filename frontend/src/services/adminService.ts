@@ -1,6 +1,14 @@
 import { ApiClientError } from "./apiClient";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").replace(/\/+$/, "");
+function getApiBaseUrl(): string {
+  let base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").trim().replace(/\/+$/, "");
+  if (!base.endsWith("/api/v1")) {
+    base = `${base}/api/v1`;
+  }
+  return base;
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 function getCsrfToken(): string | null {
   if (typeof document === "undefined") return null;
