@@ -5,6 +5,15 @@ import path from "path";
 // Load .env from current working directory or backend root
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
+// Support Vercel Postgres / Neon default environment variable names
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL =
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_DATABASE_URL ||
+    process.env.DATABASE_URL_UNPOOLED;
+}
+
 /**
  * Strict boolean parser for environment flags.
  * Only the literal strings "true" and "false" are accepted (case-insensitive, trimmed).

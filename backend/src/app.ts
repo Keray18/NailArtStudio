@@ -42,7 +42,10 @@ export function createApp(): Application {
       origin: (origin, callback) => {
         // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin)) {
+        if (
+          allowedOrigins.includes(origin) ||
+          (origin.endsWith(".vercel.app") && (origin.includes("nail-art") || origin.includes("keray18")))
+        ) {
           return callback(null, true);
         }
         // Requests from non-allowlisted origins are refused outright (also blocks simple cross-site POSTs)
